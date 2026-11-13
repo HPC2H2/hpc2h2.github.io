@@ -1,0 +1,722 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>【瑞萨RA2T1-48PIN-V1.0评测】（2）时钟、GPIO、PWM与ADC配置及实测 · HPC2H2</title>
+  <link rel="stylesheet" href="vendor/prism/prism.css">
+  <link rel="stylesheet" href="style.css?v=20261105-refined-ice">
+  <script src="site-data.js?v=20261105-refined-ice" defer></script>
+  <script src="site.js?v=20261105-refined-ice" defer></script>
+  <script src="vendor/prism/prism.js?v=1.30.0-languages" defer></script>
+</head>
+<body>
+  <header>
+    <div class="masthead">
+      <a class="site-name" href="index.html">HPC2H2</a>
+      <span class="site-description">技术博客</span>
+    </div>
+    <nav aria-label="合集导航" data-site-nav></nav>
+  </header>
+  <p class="breadcrumb"><a href="index.html">首页</a> &gt; <a href="collection-1.html">电子世界</a> &gt; <a href="article-6.html">嵌入式软件</a> &gt; 【瑞萨RA2T1-48PIN-V1.0评测】（2）时钟、GPIO、PWM与ADC配置及实测</p>
+  <main class="thread">
+    <div class="thread-heading"><h1>【瑞萨RA2T1-48PIN-V1.0评测】（2）时钟、GPIO、PWM与ADC配置及实测</h1><a href="article-6.html">返回列表</a></div>
+    <div class="post">
+      <aside class="post-author" aria-label="作者"><strong>HPC2H2</strong><span>作者</span></aside>
+      <article class="post-body imported-note" aria-label="【瑞萨RA2T1-48PIN-V1.0评测】（2）时钟、GPIO、PWM与ADC配置及实测">
+        <p class="publish-date">发布时间：<time datetime="2026-11-13T22:10+08:00">2026-11-13 22:10</time> · <a href="https://www.cnblogs.com/HPC2H2/p/23658872" target="_blank" rel="noopener noreferrer">博客园原文</a></p>
+        <details class="article-toc"><summary>章节目录</summary><ul><li><a href="#下载核查引脚所需的资料">下载核查引脚所需的资料</a></li><li><a href="#确认引脚和实验方案">确认引脚和实验方案</a></li><li><a href="#配置rasc">配置RASC</a></li><li><a href="#修改keil代码">修改Keil代码</a></li><li><a href="#实测环节">实测环节</a></li><li><a href="#本篇小结">本篇小结</a></li></ul></details>
+        <div class="note-content">
+<h2 id="下载核查引脚所需的资料">下载核查引脚所需的资料</h2>
+<p>在RA工作室 → 设计资源 → 开发板和工具 界面（ <a href="https://www.ramcu.cn/resource/list/?aType=3" target="_blank" rel="noopener noreferrer">https://www.ramcu.cn/resource/list/?aType=3</a> ）下载 RA-Eco-RA2T1-48PIN-V1.0开发板 对应的资料包。<br>
+资料包包括板子原理图、数据手册、硬件手册、示例程序等。需要要通过原理图和数据手册核查可用的引脚。<br>
+<a class="imported-image-link" href="images/renesas-ra2t1-clock-gpio-pwm-adc/image-01.png" target="_blank" rel="noopener noreferrer" aria-label="查看原图"><img src="images/renesas-ra2t1-clock-gpio-pwm-adc/image-01.png" alt="RA-Eco-RA2T1-48PIN-V1.0 开发板资料包" width="1028" height="257" loading="lazy" decoding="async"></a><br>
+举个例子：下图中 LED1 与外部晶振引脚共用。如果想用外部晶振，就不能用 LED1 了。<br>
+<a class="imported-image-link" href="images/renesas-ra2t1-clock-gpio-pwm-adc/image-02.png" target="_blank" rel="noopener noreferrer" aria-label="查看原图"><img src="images/renesas-ra2t1-clock-gpio-pwm-adc/image-02.png" alt="LED1 与外部晶振引脚共用的原理图" width="1529" height="822" loading="lazy" decoding="async"></a></p>
+<h2 id="确认引脚和实验方案">确认引脚和实验方案</h2>
+<p><strong>实验信号引脚</strong></p>
+<div class="imported-table-scroll" tabindex="0"><table>
+<thead>
+<tr>
+<th>实验</th>
+<th>MCU 引脚</th>
+<th>板上位置</th>
+<th>RASC 配置及说明</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>GPIO 输出／LED</td>
+<td>P914</td>
+<td>板载 LED2；J3-14</td>
+<td>GPIO Output，初始 Low；高电平亮</td>
+</tr>
+<tr>
+<td>时钟输出</td>
+<td>P109</td>
+<td>J4-2</td>
+<td>CLKOUT_B；测时钟时不启用该引脚的 SCI9 TXD 功能</td>
+</tr>
+<tr>
+<td>PWM 输出</td>
+<td>P111</td>
+<td>J4-4；Arduino D3</td>
+<td>GPT1 → GTIOC1A_C</td>
+</tr>
+<tr>
+<td>后续互补 PWM 预留</td>
+<td>P112</td>
+<td>J4-5；Arduino D9</td>
+<td>GPT1 → GTIOC1B_C，本篇暂不启用，留待评测（3）配置</td>
+</tr>
+<tr>
+<td>ADC 输入</td>
+<td>P013</td>
+<td>J4-16；J6-4，即 Arduino A3</td>
+<td>AN000，配置为模拟输入；A3 不代表 ADC 通道 3</td>
+</tr>
+<tr>
+<td>示波器公共地</td>
+<td>GND</td>
+<td>J4-7 或 DEBUG 接口 GND</td>
+<td>示波器探头地接这里</td>
+</tr>
+</tbody>
+</table></div>
+<p>本次使用下图所示的外部八位独立按键模块切换实验：<br>
+本次所用模块 K1、K2 电气相连，只连接 P400，实际扫描七路输入。<br>
+<a class="imported-image-link" href="images/renesas-ra2t1-clock-gpio-pwm-adc/image-03.jpg" target="_blank" rel="noopener noreferrer" aria-label="查看原图"><img src="images/renesas-ra2t1-clock-gpio-pwm-adc/image-03.jpg" alt="用于切换实验的外部八位独立按键模块" width="1200" height="821" loading="lazy" decoding="async"></a><br>
+<strong>按键模块接线与实验模式</strong></p>
+<div class="imported-table-scroll" tabindex="0"><table>
+<thead>
+<tr>
+<th>模块接口</th>
+<th>MCU 引脚／电源</th>
+<th>板上位置</th>
+<th>功能</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>VCC</td>
+<td>3.3V</td>
+<td>板上 3.3V 电源端</td>
+<td>模块供电</td>
+</tr>
+<tr>
+<td>GND</td>
+<td>GND</td>
+<td>板上 GND</td>
+<td>共地</td>
+</tr>
+<tr>
+<td>K1</td>
+<td>P400</td>
+<td>J3-1</td>
+<td>短按：LED2 闪烁 长按约 1 秒：P109 输出 750 kHz 长按后松开：保持时钟输出，不触发短按</td>
+</tr>
+<tr>
+<td>K3</td>
+<td>P402</td>
+<td>J3-4</td>
+<td>CLKOUT：HOCO 48 MHz ÷128，理论输出 375 kHz</td>
+</tr>
+<tr>
+<td>K4</td>
+<td>P403</td>
+<td>J3-5</td>
+<td>PWM：20 kHz、25% 占空比</td>
+</tr>
+<tr>
+<td>K5</td>
+<td>P407</td>
+<td>J3-12</td>
+<td>PWM：20 kHz、50% 占空比</td>
+</tr>
+<tr>
+<td>K6</td>
+<td>P408</td>
+<td>J3-11</td>
+<td>PWM：20 kHz、75% 占空比</td>
+</tr>
+<tr>
+<td>K7</td>
+<td>P409</td>
+<td>J3-10</td>
+<td>ADC：AN000 电压采样</td>
+</tr>
+<tr>
+<td>K8</td>
+<td>P207</td>
+<td>J3-17</td>
+<td>进入待机，停止实验输出</td>
+</tr>
+</tbody>
+</table></div>
+<p>八位按键模块在释放时输出高电平，按下时输出低电平，因此采用低电平有效的判断方式。</p>
+<h2 id="配置rasc">配置RASC</h2>
+<h3 id="clocks">Clocks</h3>
+<p><a class="imported-image-link" href="images/renesas-ra2t1-clock-gpio-pwm-adc/image-04.png" target="_blank" rel="noopener noreferrer" aria-label="查看原图"><img src="images/renesas-ra2t1-clock-gpio-pwm-adc/image-04.png" alt="RASC 的 HOCO、PCLKD 与 CLKOUT 时钟配置" width="1194" height="402" loading="lazy" decoding="async"></a><br>
+用于 ADC 等外设的 PCLKD 从默认的 48 MHz 降到了 24 MHz。CLKOUT 暂时固定为 750 kHz，后续由程序实现 K2/K3 切换分频。</p>
+<h3 id="pins">Pins</h3>
+<h4 id="八个按键">八个按键</h4>
+<p><a class="imported-image-link" href="images/renesas-ra2t1-clock-gpio-pwm-adc/image-05.png" target="_blank" rel="noopener noreferrer" aria-label="查看原图"><img src="images/renesas-ra2t1-clock-gpio-pwm-adc/image-05.png" alt="RASC 按键引脚输入模式与上拉配置" width="1371" height="860" loading="lazy" decoding="async"></a></p>
+<p>P4组下引脚和 P207 都配置为 Input Mode 和上拉。</p>
+<h4 id="led2">LED2</h4>
+<p>从原理图上看，LED2 的阳极直接连着P914，所以选择推挽输出。<br>
+<a class="imported-image-link" href="images/renesas-ra2t1-clock-gpio-pwm-adc/image-06.png" target="_blank" rel="noopener noreferrer" aria-label="查看原图"><img src="images/renesas-ra2t1-clock-gpio-pwm-adc/image-06.png" alt="RASC 的 P914 LED2 推挽输出配置" width="1358" height="708" loading="lazy" decoding="async"></a></p>
+<h3 id="实验信号">实验信号</h3>
+<p>P109（CLKOUT）<br>
+<a class="imported-image-link" href="images/renesas-ra2t1-clock-gpio-pwm-adc/image-07.png" target="_blank" rel="noopener noreferrer" aria-label="查看原图"><img src="images/renesas-ra2t1-clock-gpio-pwm-adc/image-07.png" alt="RASC 的 P109 CLKOUT 引脚配置" width="1371" height="879" loading="lazy" decoding="async"></a></p>
+<p>P111（GPT1 GTIOC1A）<br>
+<a class="imported-image-link" href="images/renesas-ra2t1-clock-gpio-pwm-adc/image-08.png" target="_blank" rel="noopener noreferrer" aria-label="查看原图"><img src="images/renesas-ra2t1-clock-gpio-pwm-adc/image-08.png" alt="RASC 的 P111 GPT1 GTIOC1A 引脚配置" width="1380" height="760" loading="lazy" decoding="async"></a></p>
+<p>P013（ADC AN000）<br>
+<a class="imported-image-link" href="images/renesas-ra2t1-clock-gpio-pwm-adc/image-09.png" target="_blank" rel="noopener noreferrer" aria-label="查看原图"><img src="images/renesas-ra2t1-clock-gpio-pwm-adc/image-09.png" alt="RASC 的 P013 ADC AN000 模拟输入配置" width="1356" height="756" loading="lazy" decoding="async"></a></p>
+<p>P108 的 SWDIO 与 P300 的 SWCLK 功能保留。</p>
+<h3 id="stacks">Stacks</h3>
+<h4 id="添加-pwm-驱动">添加 PWM 驱动</h4>
+<p>新建 Timers → Timer, General PWM(r_gpt) 项，并按下图所示参数配置：<br>
+<a class="imported-image-link" href="images/renesas-ra2t1-clock-gpio-pwm-adc/image-10.png" target="_blank" rel="noopener noreferrer" aria-label="查看原图"><img src="images/renesas-ra2t1-clock-gpio-pwm-adc/image-10.png" alt="RASC 的 GPT PWM 驱动参数" width="974" height="670" loading="lazy" decoding="async"></a></p>
+<h3 id="添加-adc-驱动">添加 ADC 驱动</h3>
+<p>新建 Analog → ADC(r_adc) 项，并按下图所示参数配置：<br>
+<a class="imported-image-link" href="images/renesas-ra2t1-clock-gpio-pwm-adc/image-11.png" target="_blank" rel="noopener noreferrer" aria-label="查看原图"><img src="images/renesas-ra2t1-clock-gpio-pwm-adc/image-11.png" alt="RASC 的 ADC 驱动与 Channel 0 扫描配置" width="1041" height="925" loading="lazy" decoding="async"></a><br>
+Channel Scan Mask 勾选Channel 0。</p>
+<h2 id="修改keil代码">修改Keil代码</h2>
+<pre><code class="language-c">#include "hal_data.h"
+
+/* Board-only experiments: do not connect a motor power stage to these outputs. */
+#define LED_PIN          BSP_IO_PORT_09_PIN_14
+#define PWM_PIN          BSP_IO_PORT_01_PIN_11
+#define KEY_COUNT        (8U)
+#define KEY_SCAN_MS      (5U)
+#define DEBOUNCE_MS      (20U)
+#define KEY_LONG_MS      (1000U)
+#define ADC_PERIOD_MS    (10U)
+#define ADC_BATCH        (100U)
+#define GPIO_LOW_CFG     ((uint32_t) IOPORT_CFG_PORT_DIRECTION_OUTPUT | IOPORT_CFG_PORT_OUTPUT_LOW)
+
+typedef enum
+{
+    MODE_LED = 1,
+    MODE_CLOCK_64,
+    MODE_CLOCK_128,
+    MODE_PWM_25,
+    MODE_PWM_50,
+    MODE_PWM_75,
+    MODE_ADC,
+    MODE_IDLE
+} experiment_mode_t;
+
+/* Add these variables to the Keil Watch window. */
+volatile uint32_t g_ms = 0;
+volatile uint32_t g_mode = MODE_IDLE;
+volatile uint32_t g_last_key = 0;
+volatile uint32_t g_last_key_long_press = 0;
+volatile uint32_t g_key_event_count = 0;
+volatile uint32_t g_key_raw_mask = 0;
+volatile uint32_t g_key_stable_mask = 0;
+volatile uint32_t g_error = FSP_SUCCESS;
+volatile uint32_t g_pwm_duty_percent = 0;
+volatile uint32_t g_clkout_hz = 0;
+volatile uint32_t g_adc_reference_mv = 3300;
+volatile uint32_t g_adc_raw = 0;
+volatile uint32_t g_adc_mv = 0;
+volatile uint32_t g_adc_samples = 0;
+volatile uint32_t g_adc_batch_ready = 0;
+volatile uint32_t g_adc_min_raw = 0;
+volatile uint32_t g_adc_max_raw = 0;
+volatile uint32_t g_adc_avg_mv = 0;
+
+static const bsp_io_port_pin_t s_key_pins[KEY_COUNT] =
+{
+    BSP_IO_PORT_04_PIN_00, BSP_IO_PORT_04_PIN_01,
+    BSP_IO_PORT_04_PIN_02, BSP_IO_PORT_04_PIN_03,
+    BSP_IO_PORT_04_PIN_07, BSP_IO_PORT_04_PIN_08,
+    BSP_IO_PORT_04_PIN_09, BSP_IO_PORT_02_PIN_07
+};
+static uint8_t s_candidate[KEY_COUNT];
+static uint8_t s_stable[KEY_COUNT];
+static uint32_t s_changed_at[KEY_COUNT];
+static uint32_t s_shared_pressed_at;
+static bool s_shared_pending;
+static uint32_t s_led_at;
+static uint32_t s_adc_at;
+static uint32_t s_adc_started;
+static uint32_t s_adc_sum;
+static uint32_t s_adc_count;
+static uint32_t s_adc_min;
+static uint32_t s_adc_max;
+static bool s_adc_pending;
+static bool s_led_on;
+
+void SysTick_Handler(void);
+void SysTick_Handler(void)
+{
+    g_ms++;
+}
+
+static bool check(fsp_err_t err)
+{
+    if (FSP_SUCCESS != err)
+    {
+        if (FSP_SUCCESS == g_error)
+        {
+            g_error = (uint32_t) err;
+        }
+        return false;
+    }
+    return true;
+}
+
+/* Change only CLKOUT, not the CPU/peripheral clock tree. HOCO is 48 MHz. */
+static void clock_output(bool enabled, uint32_t divider)
+{
+    R_BSP_RegisterProtectDisable(BSP_REG_PROTECT_CGC);
+    R_SYSTEM-&gt;CKOCR &amp;= (uint8_t) ~R_SYSTEM_CKOCR_CKOEN_Msk;
+    (void) R_SYSTEM-&gt;CKOCR;
+    R_SYSTEM-&gt;CKOCR = (uint8_t) (BSP_CLOCKS_SOURCE_CLOCK_HOCO |
+                               (divider &lt;&lt; R_SYSTEM_CKOCR_CKODIV_Pos));
+    if (enabled)
+    {
+        R_SYSTEM-&gt;CKOCR |= R_SYSTEM_CKOCR_CKOEN_Msk;
+    }
+    (void) R_SYSTEM-&gt;CKOCR;
+    R_BSP_RegisterProtectEnable(BSP_REG_PROTECT_CGC);
+}
+
+static void outputs_idle(void)
+{
+    (void) check(R_GPT_Stop(&amp;g_timer_pwm_ctrl));
+    /* Force P111 low even if stopping GPT leaves the last output level. */
+    (void) check(R_IOPORT_PinCfg(&amp;g_ioport_ctrl, PWM_PIN, GPIO_LOW_CFG));
+    clock_output(false, BSP_CLOCKS_SYS_CLOCK_DIV_64);
+    (void) check(R_ADC_ScanStop(&amp;g_adc0_ctrl));
+    s_adc_pending = false;
+    (void) check(R_IOPORT_PinWrite(&amp;g_ioport_ctrl, LED_PIN, BSP_IO_LEVEL_LOW));
+    s_led_on = false;
+    g_pwm_duty_percent = 0;
+    g_clkout_hz = 0;
+}
+
+static void select_mode(uint32_t mode, uint32_t now)
+{
+    outputs_idle();
+    if (FSP_SUCCESS != g_error)
+    {
+        g_mode = MODE_IDLE;
+        return;
+    }
+    g_mode = mode;
+    if (MODE_LED == mode)
+    {
+        s_led_on = true;
+        s_led_at = now;
+        (void) check(R_IOPORT_PinWrite(&amp;g_ioport_ctrl, LED_PIN, BSP_IO_LEVEL_HIGH));
+    }
+    else if ((MODE_CLOCK_64 == mode) || (MODE_CLOCK_128 == mode))
+    {
+        clock_output(true, MODE_CLOCK_64 == mode ? BSP_CLOCKS_SYS_CLOCK_DIV_64 :
+                                                  BSP_CLOCKS_SYS_CLOCK_DIV_128);
+        g_clkout_hz = MODE_CLOCK_64 == mode ? 750000U : 375000U;
+    }
+    else if ((mode &gt;= MODE_PWM_25) &amp;&amp; (mode &lt;= MODE_PWM_75))
+    {
+        timer_info_t info;
+        uint32_t duty = (mode - MODE_PWM_25 + 1U) * 25U;
+        if (!check(R_GPT_Reset(&amp;g_timer_pwm_ctrl))) { return; }
+        if (!check(R_GPT_InfoGet(&amp;g_timer_pwm_ctrl, &amp;info))) { return; }
+        if (!check(R_GPT_DutyCycleSet(&amp;g_timer_pwm_ctrl,
+                                     info.period_counts * duty / 100U, GPT_IO_PIN_GTIOCA))) { return; }
+        if (!check(R_IOPORT_PinCfg(&amp;g_ioport_ctrl, PWM_PIN,
+                                   (uint32_t) IOPORT_CFG_PERIPHERAL_PIN | IOPORT_PERIPHERAL_GPT1))) { return; }
+        if (!check(R_GPT_Start(&amp;g_timer_pwm_ctrl))) { return; }
+        g_pwm_duty_percent = duty;
+    }
+    else if (MODE_ADC == mode)
+    {
+        s_adc_at = now - ADC_PERIOD_MS;
+        s_adc_sum = 0;
+        s_adc_count = 0;
+        s_adc_min = 4095;
+        s_adc_max = 0;
+        g_adc_samples = 0;
+        g_adc_batch_ready = 0;
+        g_adc_raw = 0;
+        g_adc_mv = 0;
+        g_adc_min_raw = 0;
+        g_adc_max_raw = 0;
+        g_adc_avg_mv = 0;
+    }
+}
+
+static void scan_keys(uint32_t now)
+{
+    uint32_t raw_mask = 0;
+    uint32_t stable_mask = 0;
+    uint32_t pressed_edges = 0;
+    uint32_t released_edges = 0;
+    uint32_t key = 0;
+    uint32_t mode = 0;
+    uint32_t long_press = 0;
+    for (uint32_t i = 0; i &lt; KEY_COUNT; i++)
+    {
+        /* K1/K2 are connected on the module. Only P400 is wired; ignore P401. */
+        if (1U == i) { continue; }
+        bsp_io_level_t level;
+        if (!check(R_IOPORT_PinRead(&amp;g_ioport_ctrl, s_key_pins[i], &amp;level))) { return; }
+        uint8_t pressed = BSP_IO_LEVEL_LOW == level ? 1U : 0U;
+        if (pressed) { raw_mask |= 1UL &lt;&lt; i; }
+        if (pressed != s_candidate[i])
+        {
+            s_candidate[i] = pressed;
+            s_changed_at[i] = now;
+        }
+        else if ((pressed != s_stable[i]) &amp;&amp; ((uint32_t) (now - s_changed_at[i]) &gt;= DEBOUNCE_MS))
+        {
+            s_stable[i] = pressed;
+            if (pressed) { pressed_edges |= 1UL &lt;&lt; i; }
+            else { released_edges |= 1UL &lt;&lt; i; }
+        }
+        if (s_stable[i]) { stable_mask |= 1UL &lt;&lt; i; }
+    }
+    g_key_raw_mask = raw_mask;
+    g_key_stable_mask = stable_mask;
+    /* Another debounced key cancels a pending shared-key action. */
+    if (stable_mask &amp; ~1UL) { s_shared_pending = false; }
+    /* K8 has priority. Other keys require exactly one debounced key down. */
+    if (pressed_edges &amp; 0x80U)
+    {
+        key = 8;
+        mode = MODE_IDLE;
+    }
+    else
+    {
+        if ((pressed_edges == 1U) &amp;&amp; (stable_mask == 1U))
+        {
+            s_shared_pressed_at = now;
+            s_shared_pending = true;
+        }
+        if (s_shared_pending)
+        {
+            if ((stable_mask == 1U) &amp;&amp; (s_candidate[0] != 0U) &amp;&amp;
+                ((uint32_t) (now - s_shared_pressed_at) &gt;= KEY_LONG_MS))
+            {
+                key = 1;
+                mode = MODE_CLOCK_64;
+                long_press = 1;
+                s_shared_pending = false; /* One event; release must not start LED mode. */
+            }
+            else if ((released_edges &amp; 1U) &amp;&amp; (stable_mask == 0U))
+            {
+                key = 1;
+                /* Use the start of the stable release, excluding release debounce. */
+                long_press = (uint32_t) (s_changed_at[0] - s_shared_pressed_at) &gt;= KEY_LONG_MS ? 1U : 0U;
+                mode = long_press ? MODE_CLOCK_64 : MODE_LED;
+                s_shared_pending = false;
+            }
+        }
+        if ((pressed_edges != 0U) &amp;&amp; (pressed_edges == stable_mask) &amp;&amp;
+            ((stable_mask &amp; (stable_mask - 1U)) == 0U))
+        {
+            for (uint32_t i = 2; i &lt; KEY_COUNT; i++)
+            {
+                if (pressed_edges &amp; (1UL &lt;&lt; i))
+                {
+                    key = i + 1U;
+                    mode = key;
+                    break;
+                }
+            }
+        }
+    }
+    if (key != 0U)
+    {
+        g_last_key = key;
+        g_last_key_long_press = long_press;
+        g_key_event_count++;
+        select_mode(mode, now);
+    }
+}
+
+static void update_adc(uint32_t now)
+{
+    if (s_adc_pending)
+    {
+        adc_status_t status;
+        if (!check(R_ADC_StatusGet(&amp;g_adc0_ctrl, &amp;status))) { return; }
+        if (ADC_STATE_IDLE == status.state)
+        {
+            uint16_t raw;
+            if (!check(R_ADC_Read(&amp;g_adc0_ctrl, ADC_CHANNEL_0, &amp;raw))) { return; }
+            s_adc_pending = false;
+            uint32_t reference = g_adc_reference_mv;
+            if ((0U == reference) || (reference &gt; 5500U))
+            {
+                (void) check(FSP_ERR_INVALID_ARGUMENT);
+                return;
+            }
+            g_adc_raw = raw;
+            g_adc_mv = ((uint32_t) raw * reference + 2048U) / 4096U;
+            g_adc_samples++;
+            s_adc_sum += raw;
+            if (raw &lt; s_adc_min) { s_adc_min = raw; }
+            if (raw &gt; s_adc_max) { s_adc_max = raw; }
+            if (++s_adc_count == ADC_BATCH)
+            {
+                g_adc_min_raw = s_adc_min;
+                g_adc_max_raw = s_adc_max;
+                g_adc_avg_mv = (s_adc_sum * reference + ADC_BATCH * 2048U) / (ADC_BATCH * 4096U);
+                g_adc_batch_ready++;
+                s_adc_sum = 0;
+                s_adc_count = 0;
+                s_adc_min = 4095;
+                s_adc_max = 0;
+            }
+        }
+        else if ((uint32_t) (now - s_adc_started) &gt;= 100U)
+        {
+            (void) check(FSP_ERR_TIMEOUT);
+            return;
+        }
+    }
+    if (!s_adc_pending &amp;&amp; ((uint32_t) (now - s_adc_at) &gt;= ADC_PERIOD_MS))
+    {
+        if (!check(R_ADC_ScanStart(&amp;g_adc0_ctrl))) { return; }
+        s_adc_pending = true;
+        s_adc_started = now;
+        s_adc_at = now;
+    }
+}
+
+void hal_entry(void)
+{
+    /* g_ioport was already opened in hal_warmstart.c. */
+    clock_output(false, BSP_CLOCKS_SYS_CLOCK_DIV_64);
+    if (!check(R_IOPORT_PinCfg(&amp;g_ioport_ctrl, PWM_PIN, GPIO_LOW_CFG))) { goto failed; }
+    if (!check(R_GPT_Open(&amp;g_timer_pwm_ctrl, &amp;g_timer_pwm_cfg))) { goto failed; }
+    if (!check(R_ADC_Open(&amp;g_adc0_ctrl, &amp;g_adc0_cfg))) { goto failed; }
+    if (!check(R_ADC_ScanCfg(&amp;g_adc0_ctrl, &amp;g_adc0_channel_cfg))) { goto failed; }
+    if (0U != SysTick_Config(SystemCoreClock / 1000U))
+    {
+        (void) check(FSP_ERR_INVALID_ARGUMENT);
+        goto failed;
+    }
+    select_mode(MODE_IDLE, g_ms);
+    uint32_t key_scan_at = g_ms;
+    while (FSP_SUCCESS == g_error)
+    {
+        uint32_t now = g_ms;
+        if ((uint32_t) (now - key_scan_at) &gt;= KEY_SCAN_MS)
+        {
+            key_scan_at = now;
+            scan_keys(now);
+        }
+        if (FSP_SUCCESS != g_error) { break; }
+        if ((MODE_LED == g_mode) &amp;&amp; ((uint32_t) (now - s_led_at) &gt;= 500U))
+        {
+            s_led_at = now;
+            s_led_on = !s_led_on;
+            (void) check(R_IOPORT_PinWrite(&amp;g_ioport_ctrl, LED_PIN,
+                                          s_led_on ? BSP_IO_LEVEL_HIGH : BSP_IO_LEVEL_LOW));
+        }
+        if (MODE_ADC == g_mode) { update_adc(now); }
+        __WFI();
+    }
+    outputs_idle();
+failed:
+    clock_output(false, BSP_CLOCKS_SYS_CLOCK_DIV_64);
+    (void) R_IOPORT_PinCfg(&amp;g_ioport_ctrl, PWM_PIN, GPIO_LOW_CFG);
+    (void) R_IOPORT_PinWrite(&amp;g_ioport_ctrl, LED_PIN, BSP_IO_LEVEL_LOW);
+    g_mode = MODE_IDLE;
+    while (1) { __NOP(); } /* Inspect g_error, fix the cause, then reset. */
+}
+
+</code></pre>
+<h2 id="实测环节">实测环节</h2>
+<p>完成编译和下载后，让程序保持运行，通过按键切换实验。本次使用正点原子 DS100 示波器观察 GPIO、PWM、CLKOUT 和 ADC 输入，使用 FNIRSI DPS-150 提供 ADC 测试电压，并用万用表辅助检查输入电压。</p>
+<p>示波器探头与 CHA 通道菜单均设置为 ×10，采用 DC 耦合，地夹连接开发板 GND。</p>
+<h3 id="1-gpiop914-驱动-led2">1. GPIO：P914 驱动 LED2</h3>
+<p>短按共用按键 K1 后松开，进入 LED 模式，<code>g_mode=1</code>。程序每 500ms 翻转一次 P914，预期完整周期为 1s，频率为 1Hz。</p>
+<p>探头接 P914，DS100 设置为 500ms/div、2V/div，捕获后暂停并保存波形。</p>
+<p><a class="imported-image-link" href="images/renesas-ra2t1-clock-gpio-pwm-adc/image-12.png" target="_blank" rel="noopener noreferrer" aria-label="查看原图"><img src="images/renesas-ra2t1-clock-gpio-pwm-adc/image-12.png" alt="P914 GPIO 的 1.00Hz 方波实测" width="480" height="320" loading="lazy" decoding="async"></a></p>
+<p>图中可看到连续方波，高、低电平持续时间大致相等。示波器显示频率为 <strong>1.00Hz</strong>，与程序设置一致。</p>
+<div class="imported-table-scroll" tabindex="0"><table>
+<thead>
+<tr>
+<th>项目</th>
+<th>预期或设定值</th>
+<th>本次结果</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>频率</td>
+<td>1Hz</td>
+<td>1.00Hz，示波器读数</td>
+</tr>
+<tr>
+<td>周期</td>
+<td>1s</td>
+<td>根据频率读数换算为约 1s</td>
+</tr>
+<tr>
+<td>高、低电平持续时间</td>
+<td>各约 500ms</td>
+<td>波形宽度大致相等，与预期相符</td>
+</tr>
+<tr>
+<td>峰峰值 Vp-p</td>
+<td>不作为精确设定项</td>
+<td>3.55V，示波器读数</td>
+</tr>
+</tbody>
+</table></div>
+<p>3.55V 是捕获波形最大值与最小值之差，可能包含边沿尖峰和噪声，不等于稳定高电平电压。这项实验验证了按键触发、GPIO 输出和软件定时翻转功能。</p>
+<h3 id="2-gpt20khz-pwm-与占空比切换">2. GPT：20kHz PWM 与占空比切换</h3>
+<p>探头改接 P111，即 GPT1 的 GTIOC1A 输出。本工程采用 Saw-wave PWM，计数时钟为 24MHz，周期计数为 1200，对应 50μs，即 20kHz。K4、K5、K6 分别设置 25%、50%、75% 占空比。</p>
+<p>以下三张截图均采用 <strong>20μs/div、1V/div</strong>，可以直接比较脉宽变化。</p>
+<p><strong>K4：设定占空比 25%</strong></p>
+<p><a class="imported-image-link" href="images/renesas-ra2t1-clock-gpio-pwm-adc/image-13.png" target="_blank" rel="noopener noreferrer" aria-label="查看原图"><img src="images/renesas-ra2t1-clock-gpio-pwm-adc/image-13.png" alt="20kHz PWM 的 25% 占空比波形" width="480" height="320" loading="lazy" decoding="async"></a></p>
+<p><strong>K5：设定占空比 50%</strong></p>
+<p><a class="imported-image-link" href="images/renesas-ra2t1-clock-gpio-pwm-adc/image-14.png" target="_blank" rel="noopener noreferrer" aria-label="查看原图"><img src="images/renesas-ra2t1-clock-gpio-pwm-adc/image-14.png" alt="20kHz PWM 的 50% 占空比波形" width="480" height="320" loading="lazy" decoding="async"></a></p>
+<p><strong>K6：设定占空比 75%</strong></p>
+<p><a class="imported-image-link" href="images/renesas-ra2t1-clock-gpio-pwm-adc/image-15.png" target="_blank" rel="noopener noreferrer" aria-label="查看原图"><img src="images/renesas-ra2t1-clock-gpio-pwm-adc/image-15.png" alt="20kHz PWM 的 75% 占空比波形" width="480" height="320" loading="lazy" decoding="async"></a></p>
+<div class="imported-table-scroll" tabindex="0"><table>
+<thead>
+<tr>
+<th>按键</th>
+<th>设定占空比</th>
+<th>示波器频率读数</th>
+<th>根据设定值计算的高电平宽度</th>
+<th>波形观察</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>K4</td>
+<td>25%</td>
+<td>20.0kHz</td>
+<td>12.5μs</td>
+<td>高电平约占周期的四分之一</td>
+</tr>
+<tr>
+<td>K5</td>
+<td>50%</td>
+<td>20.0kHz</td>
+<td>25μs</td>
+<td>高、低电平宽度大致相等</td>
+</tr>
+<tr>
+<td>K6</td>
+<td>75%</td>
+<td>20.0kHz</td>
+<td>37.5μs</td>
+<td>高电平约占周期的四分之三</td>
+</tr>
+</tbody>
+</table></div>
+<p>三张图的频率读数均为 20.0kHz，主要变化是高电平宽度，符合固定频率、调整占空比的预期。</p>
+<p>三张图的 Vp-p 分别为 <strong>4.29V、4.21V、4.25V</strong>，并能看到边沿附近的尖峰。</p>
+<h3 id="3-clkout两种分频输出">3. CLKOUT：两种分频输出</h3>
+<p>探头改接 P109。CLKOUT 的源时钟为标称 48MHz 的 HOCO：共用按键长按约 1 秒选择 ÷64，按 K3 选择 ÷128。</p>
+<p><strong>HOCO÷64：标称 750kHz</strong></p>
+<p><a class="imported-image-link" href="images/renesas-ra2t1-clock-gpio-pwm-adc/image-16.png" target="_blank" rel="noopener noreferrer" aria-label="查看原图"><img src="images/renesas-ra2t1-clock-gpio-pwm-adc/image-16.png" alt="HOCO 除以 64 的 CLKOUT 实测 751kHz" width="480" height="320" loading="lazy" decoding="async"></a></p>
+<p>此时采用 500ns/div，示波器频率读数为 <strong>751kHz</strong>。</p>
+<p><strong>HOCO÷128：标称 375kHz</strong></p>
+<p><a class="imported-image-link" href="images/renesas-ra2t1-clock-gpio-pwm-adc/image-17.png" target="_blank" rel="noopener noreferrer" aria-label="查看原图"><img src="images/renesas-ra2t1-clock-gpio-pwm-adc/image-17.png" alt="HOCO 除以 128 的 CLKOUT 实测 376kHz" width="480" height="320" loading="lazy" decoding="async"></a></p>
+<p>此时采用 1μs/div，示波器频率读数为 <strong>376kHz</strong>。</p>
+<div class="imported-table-scroll" tabindex="0"><table>
+<thead>
+<tr>
+<th>操作</th>
+<th>分频</th>
+<th>标称频率</th>
+<th>示波器读数</th>
+<th>相对标称值的显示偏差</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>K1 长按</td>
+<td>÷64</td>
+<td>750kHz</td>
+<td>751kHz</td>
+<td>约 +0.13%</td>
+</tr>
+<tr>
+<td>K3</td>
+<td>÷128</td>
+<td>375kHz</td>
+<td>376kHz</td>
+<td>约 +0.27%</td>
+</tr>
+</tbody>
+</table></div>
+<p>偏差按 <code>(示波器读数−标称值)/标称值×100%</code> 计算。两次频率读数之比约为 <strong>1.997∶1</strong>，接近理论上的 2∶1，分频切换结果符合预期。</p>
+<p>以上计算使用屏幕上已舍入的频率读数，也包含示波器测量误差和 HOCO 本身的偏差。两张图的 Vp-p 为 4.27V、4.31V，同样存在边沿尖峰。</p>
+<h3 id="4-adc接地05v-和-10v-输入测试">4. ADC：接地、0.5V 和 1.0V 输入测试</h3>
+<p>ADC 使用 P013/AN000，配置为 12位、右对齐、单次扫描、软件触发，参考源为 AVCC0/AVSS0。按 K7 后进入采样模式，程序约每 10ms 发起一次转换，每 100 个样本更新一批最小值、最大值和平均电压。</p>
+<h4 id="41-接地零点测试">4.1 接地零点测试</h4>
+<p>先将 P013 接 GND，按 K7 重新开始统计，运行一段时间后读取 Watch。</p>
+<p><a class="imported-image-link" href="images/renesas-ra2t1-clock-gpio-pwm-adc/image-18.png" target="_blank" rel="noopener noreferrer" aria-label="查看原图"><img src="images/renesas-ra2t1-clock-gpio-pwm-adc/image-18.png" alt="ADC 接地零点测试的 Keil Watch 读数" width="935" height="330" loading="lazy" decoding="async"></a></p>
+<p>该次记录中，最新原始值为 1，最近 100 个样本的最小值为 0、最大值为 2，平均换算电压为 <strong>1mV</strong>，<code>g_error=0</code>。结果位于零点附近，验证了接地输入时的基本响应。</p>
+<h4 id="42-dps-150-提供测试电压">4.2 DPS-150 提供测试电压</h4>
+<p>拆掉 P013 与 GND 的短接线。DPS-150 输出负极与开发板 GND 相连，正极连接 P013；开发板仍由 USB 供电。电流限值设置为 <strong>0.010A</strong>。</p>
+<p>分别设置 0.50V 和 1.00V，每次调整后待输入稳定，再按 K7 清空上一轮统计，运行约 2～3 秒后记录结果。输入保持在 0～实际 AVCC0 范围内；结束时先关闭外部电源输出，再断开开发板供电。</p>
+<p><strong>0.50V 设定点</strong></p>
+<p><a class="imported-image-link" href="images/renesas-ra2t1-clock-gpio-pwm-adc/image-19.png" target="_blank" rel="noopener noreferrer" aria-label="查看原图"><img src="images/renesas-ra2t1-clock-gpio-pwm-adc/image-19.png" alt="ADC 输入电源设定 0.50V 时的 Keil Watch 读数" width="935" height="330" loading="lazy" decoding="async"></a></p>
+<p><strong>1.00V 设定点</strong></p>
+<p><a class="imported-image-link" href="images/renesas-ra2t1-clock-gpio-pwm-adc/image-20.png" target="_blank" rel="noopener noreferrer" aria-label="查看原图"><img src="images/renesas-ra2t1-clock-gpio-pwm-adc/image-20.png" alt="ADC 输入电源设定 1.00V 时的 Keil Watch 读数" width="935" height="330" loading="lazy" decoding="async"></a></p>
+<p>Keil 截图采用十六进制显示，换算为十进制后整理如下。</p>
+<div class="imported-table-scroll" tabindex="0"><table>
+<thead>
+<tr>
+<th>输入条件</th>
+<th>最近100次原始最小值</th>
+<th>最近100次原始最大值</th>
+<th>平均换算电压</th>
+<th>按3300mV参考值换算的样本电压范围</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>P013 接 GND</td>
+<td>0</td>
+<td>2</td>
+<td>1mV</td>
+<td>约 0～1.6mV</td>
+</tr>
+<tr>
+<td>电源设定 0.50V</td>
+<td>608（0x260）</td>
+<td>650（0x28A）</td>
+<td>501mV</td>
+<td>约 490～524mV</td>
+</tr>
+<tr>
+<td>电源设定 1.00V</td>
+<td>1210（0x4BA）</td>
+<td>1253（0x4E5）</td>
+<td>999mV</td>
+<td>约 975～1009mV</td>
+</tr>
+</tbody>
+</table></div>
+<p>两个电压点的平均换算值接近电源设定值，说明 ADC 能跟随输入变化。但样本峰峰波动分别约为 <strong>34mV、35mV</strong>，仍需进一步排查。</p>
+<p>在 0.50V 设定点，万用表也曾观察到约 <strong>0.47～0.53V</strong> 的波动。这提示输入信号、连接接触或测量条件本身也可能不稳定。</p>
+<h4 id="43-用示波器观察-10v-adc-输入">4.3 用示波器观察 1.0V ADC 输入</h4>
+<p>保持 DPS-150 设定为 1.00V，将 DS100 的 CHA 接到 P013，地夹接开发板 GND，采用 DC 耦合、20ms/div、500mV/div。</p>
+<p><a class="imported-image-link" href="images/renesas-ra2t1-clock-gpio-pwm-adc/image-21.png" target="_blank" rel="noopener noreferrer" aria-label="查看原图"><img src="images/renesas-ra2t1-clock-gpio-pwm-adc/image-21.png" alt="示波器观察 1.00V ADC 输入波形" width="480" height="320" loading="lazy" decoding="async"></a></p>
+<p>波形主体接近直流电平，带有可见的小幅起伏；示波器显示 <strong>Vrms=1.01V</strong>。</p>
+<h2 id="本篇小结">本篇小结</h2>
+<p>本次通过 RASC 配置和 Keil 编程，完成了 RA2T1 的 GPIO、GPT PWM、CLKOUT 和 ADC 基础测试，并使用外部按键实现实验模式切换。</p>
+<p>实测 GPIO 方波频率为 1.00Hz，三档 PWM 的频率均为 20.0kHz，波形脉宽随占空比设置变化；CLKOUT 两种分频的频率读数分别为 751kHz、376kHz，比例接近 2∶1。ADC 能响应输入电压变化，但外部输入测试中仍存在波动，后续需要进一步检查信号源和接线条件。</p>
+<p>下一篇将在本次 PWM 实验的基础上，配置互补 PWM 和死区时间，使用示波器双通道观察两路输出，测量频率、互补关系及实际死区时间，为后续电机驱动实验做准备。</p>
+        </div>
+      </article>
+    </div>
+    <p class="back-link"><a href="article-6.html">返回嵌入式软件</a></p>
+  </main>
+  <footer>HPC2H2</footer>
+</body>
+</html>

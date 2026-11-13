@@ -131,6 +131,15 @@ window.siteCatalog = {
   ],
   "posts": [
     {
+      "href": "renesas-ra2t1-clock-gpio-pwm-adc.html",
+      "title": "【瑞萨RA2T1-48PIN-V1.0评测】（2）时钟、GPIO、PWM与ADC配置及实测",
+      "summary": "RA2T1 的引脚核查、RASC 配置与 Keil 代码，通过外部按键切换 GPIO、PWM、CLKOUT 和 ADC 实验，并记录示波器波形及采样结果。",
+      "section": "collection-1",
+      "category": "article-6.html",
+      "date": "2026-11-13T22:10+08:00",
+      "dateLabel": "2026-11-13 22:10"
+    },
+    {
       "href": "renesas-ra2t1-rasc-keil.html",
       "title": "【瑞萨RA2T1-48PIN-V1.0评测】（1）RASC＋FSP生成Keil工程：CMSIS-DAP烧写与调试实战",
       "summary": "配置 RASC＋FSP 环境，图形化配置引脚并生成 Keil 工程，使用 CMSIS-DAP 完成烧写配置和断点调试。",
