@@ -1,0 +1,1430 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="2022 年的数学建模模拟赛旧作：记录 AHP 信贷分配、数据预处理和 Python 实现，保留原代码，并补记 2026.11.14 发现的流失率取列 bug。">
+  <title>数学建模 || 记20国赛C模拟赛（上一篇文章是20国赛B） · HPC2H2</title>
+  <link rel="stylesheet" href="vendor/prism/prism.css">
+  <link rel="stylesheet" href="style.css?v=20261114-code-archive">
+  <script src="site-data.js?v=20261105-refined-ice" defer></script>
+  <script src="site.js?v=20261105-refined-ice" defer></script>
+  <script src="vendor/prism/prism.js?v=1.30.0-languages" defer></script>
+</head>
+<body>
+  <header><div class="masthead"><a class="site-name" href="index.html">HPC2H2</a><span class="site-description">技术博客</span></div><nav aria-label="合集导航" data-site-nav></nav></header>
+  <p class="breadcrumb"><a href="index.html">首页</a> &gt; <a href="collection-3.html">程序设计</a> &gt; <a href="handcrafted-code-archive.html">80%-100%古法编程存档</a> &gt; 数学建模 || 记20国赛C模拟赛（上一篇文章是20国赛B）</p>
+  <main class="thread">
+    <div class="thread-heading"><h1>数学建模 || 记20国赛C模拟赛（上一篇文章是20国赛B）</h1><a href="handcrafted-code-archive.html">返回列表</a></div>
+    <div class="post">
+      <aside class="post-author" aria-label="作者"><strong>HPC2H2</strong><span>作者</span></aside>
+      <article class="post-body imported-note" aria-label="数学建模 || 记20国赛C模拟赛（上一篇文章是20国赛B）">
+        <p class="publish-date">原文发布时间：<time datetime="2022-08-17T20:40:08+08:00">2022-08-17 20:40:08</time> · <a href="https://mp.weixin.qq.com/s/BErMObetAIcZronGiXYovw" target="_blank" rel="noopener noreferrer">微信公众号原文</a></p>
+        <p>存档说明：本文记录 2022 年参加的一次 2020 年国赛 C 题模拟赛。建模由队友负责，我主要负责 Python 编程实现，当时未使用生成式 AI 辅助编程。这里保留原作的思路、配图与代码。</p>
+        <section class="archive-notice" aria-labelledby="archive-bug-title">
+          <h2 id="archive-bug-title">已知 bug · <time datetime="2026-11-14">2026.11.14</time> 补记</h2>
+          <p><a href="#code-q3-AHP">q3_AHP.py</a> 的收益计算部分，<code>lsl_B_list</code> 和 <code>lsl_C_list</code> 都误读了 <code>信誉评级A客户流失率</code> 列，应分别读取 <code>信誉评级B客户流失率</code> 和 <code>信誉评级C客户流失率</code> 列。</p>
+          <p>这会影响不同信誉等级的收益计算及最优利率比较。文中的 <code>0.0465</code> 和 <code>4018868.59846974</code> 是当时得到的结果，尚未按上述修正重新计算。本页为旧作存档，下方原始代码保留该问题。</p>
+        </section>
+        <details class="article-toc"><summary>章节目录</summary><ul><li><a href="#post-section-0">前言：</a></li><li><a href="#post-section-1">第一问思路：</a></li><li><a href="#post-section-2">第二问思路：</a></li><li><a href="#post-section-3">第三问思路：</a></li><li><a href="#post-section-4">代码参考：</a></li><li><a href="#code-data-prepro">data_prepro.py</a></li><li><a href="#code-data-plot">data_plot.py</a></li><li><a href="#code-q1-AHP">q1_AHP.py</a></li><li><a href="#code-q2-data-prepro">q2_data_prepro.py</a></li><li><a href="#code-q2-AHP">q2_AHP.py</a></li><li><a href="#code-q3-data-prepro">q3_data_prepro.py</a></li><li><a href="#code-q3-AHP">q3_AHP.py</a></li></ul></details>
+        <div class="note-content">
+<h2 id="post-section-0">前言：</h2>
+<p>        还是写给写作的队友看着了解思路的。。。我是敲代码的那位，建模不是我。。。</p>
+<h2 id="post-section-1">第一问思路：</h2>
+<p>建模：</p>
+<figure class="archive-photo"><a class="imported-image-link" href="images/cumcm-2020-c-python-archive/image-01.webp" target="_blank" rel="noopener noreferrer" aria-label="查看第一问建模思路原始记录，配图 1原图"><img src="images/cumcm-2020-c-python-archive/image-01.webp" alt="第一问建模思路原始记录，配图 1" width="931" height="1920" loading="lazy" decoding="async"></a></figure>
+<figure class="archive-photo"><a class="imported-image-link" href="images/cumcm-2020-c-python-archive/image-02.webp" target="_blank" rel="noopener noreferrer" aria-label="查看第一问建模思路原始记录，配图 2原图"><img src="images/cumcm-2020-c-python-archive/image-02.webp" alt="第一问建模思路原始记录，配图 2" width="931" height="1920" loading="lazy" decoding="async"></a></figure>
+<p>（图上有很多改动。。比如D没有权重）</p>
+<p>使用层次分析法（AHP）。把企业分成五大类，分别是A类不违约企业，B类违约企业，B类不违约企业，C类违约企业，C类不违约企业，这样做的目标是求得各对应的权重，从而保证在一定的年度借贷总额内，能够求得每种类型的企业可借贷的资金。我们构造了两个矩阵，第一个是ABCD相对重要性的准则层判断矩阵（图中是判断矩阵2，详见代码q1_AHP），第二个是信誉评级和是否违约重要性矩阵（信誉评级0.2，是否违约0.8）。</p>
+<p>编程：<br></p>
+<ol><li><p>给出图片20张，A、B、C、D的箱型图（包括企业代号为E1的企业和不包括）、销项、进项、销项与进项差和商（归一化盈利），分析</p>
+</li>
+<li><p>AHP要点</p>
+</li>
+</ol>
+<p>①两个判断矩阵不需要经过一致性检验，因为他们都是一致矩阵。</p>
+<p>②AHP算出五个权重之后，先假定一个年度信贷总额，再通过迭代的方法算出临界时的年度信贷总额，即在其他的企业可贷款额度都在规定的范围内时，存在一个小于约等于一百万或者大于且约等于十万的的某家企业可贷款额度。</p>
+<p>w1*n1*x+w2*n2*x+w3*n3*x+w4*n4*x+w5*n5*x=Csum</p>
+<p>x=Csum/(w1*n1+w2*n2+w3*n3+w4*n4+w5*n5)</p>
+<p>解出x，并反解出wi*ni*x，即某家企业的可贷款额度。</p>
+<p>maxCsum=91468600</p>
+<p>A不违约=999999.4533652203 B不违约=937499.487529894 C不违约=906249.5046122309</p>
+<p> B违约=281249.8462589682 C违约=249999.86334130508</p>
+<p>minCsum=36587700</p>
+<p>A不违约=400001.0932695593 B不违约=375001.0249402118  C不违约=362500.9907755381</p>
+<p> B违约=112500.30748206354 C违约=100000.27331738983</p>
+<h2 id="post-section-2">第二问思路：</h2>
+<figure class="archive-photo"><a class="imported-image-link" href="images/cumcm-2020-c-python-archive/image-03.webp" target="_blank" rel="noopener noreferrer" aria-label="查看第二问建模思路原始记录，配图 3原图"><img src="images/cumcm-2020-c-python-archive/image-03.webp" alt="第二问建模思路原始记录，配图 3" width="931" height="1920" loading="lazy" decoding="async"></a></figure>
+<figure class="archive-photo"><a class="imported-image-link" href="images/cumcm-2020-c-python-archive/image-04.webp" target="_blank" rel="noopener noreferrer" aria-label="查看第二问建模思路原始记录，配图 4原图"><img src="images/cumcm-2020-c-python-archive/image-04.webp" alt="第二问建模思路原始记录，配图 4" width="931" height="1920" loading="lazy" decoding="async"></a></figure>
+<figure class="archive-photo"><a class="imported-image-link" href="images/cumcm-2020-c-python-archive/image-05.webp" target="_blank" rel="noopener noreferrer" aria-label="查看第二问建模思路原始记录，配图 5原图"><img src="images/cumcm-2020-c-python-archive/image-05.webp" alt="第二问建模思路原始记录，配图 5" width="931" height="1920" loading="lazy" decoding="async"></a></figure>
+<p>五个评价标准如图所示，构成了评判矩阵的五个指标。由于构造的矩阵不是一致矩阵，所以需要检验一致性。评判矩阵产生的五个权重归一化，与五个对应且归一化后的量作矩阵乘法，计算每一家企业的得分。最后的得分就是判断借贷的最终权重。</p>
+<p>编程：</p>
+<ol><li><p>结果见q2AssignMoney.csv，q2_coop_jin.csv、q2_coop_xiao.csv统计了合作的企业个数。</p>
+</li>
+<li><p>标准化销项与进项的成功交易发票数、销项和进项的交税比例、销项发票中金额和进项发票总价税这三项数据的时候，先对销项和进项对应的量标准化，再相加，再进行一次标准化。<br></p>
+</li>
+<li><p>由于总可借贷金额一定，可以构建金额池来存储用AHP算出的权重分配后值为不被允许的企业可贷款金额，并按标准化权重后的比例重新分配。首先，使用AHP法计算后的权重，先计算一次每个企业能贷款的金额，如果小于十万，这些企业不能贷款，这些金额流入金额池；如果大于一百万，多于一百万的部分流入金额池。遍历完所有的企业后，开始在可贷款金额在十万和一百万之间的企业之间分配金额，而后重新开始计算，再分配，再计算……直到计算完之后金额池没有金额为止。最后得到各企业能贷款的金额。</p>
+</li>
+</ol>
+<h2 id="post-section-3">第三问思路：</h2>
+<p>建模：</p>
+<figure class="archive-photo"><a class="imported-image-link" href="images/cumcm-2020-c-python-archive/image-06.webp" target="_blank" rel="noopener noreferrer" aria-label="查看第三问建模思路原始记录，配图 6原图"><img src="images/cumcm-2020-c-python-archive/image-06.webp" alt="第三问建模思路原始记录，配图 6" width="931" height="1920" loading="lazy" decoding="async"></a></figure>
+<figure class="archive-photo"><a class="imported-image-link" href="images/cumcm-2020-c-python-archive/image-07.webp" target="_blank" rel="noopener noreferrer" aria-label="查看第三问建模思路原始记录，配图 7原图"><img src="images/cumcm-2020-c-python-archive/image-07.webp" alt="第三问建模思路原始记录，配图 7" width="931" height="1920" loading="lazy" decoding="async"></a></figure>
+<p>假设1与假设2（见图）分别对应出两个评判标准：企业规模大小和企业种类数，可得到抗突能力：S=a*A+b*B。信贷调整策略为E=c*c+d*D，其中E为各企业可借贷金额的权重。D为抗突能力。</p>
+<p>其中判断企业规模大小的条件在第三项补充一个“院”。<br></p>
+<p>企业种类数见q3_AHP.py 99行注释。</p>
+<p>编程：</p>
+<p>1.使用jieba包分词功能，并根据后期筛选，统计出了企业种类数。</p>
+<p>2.按第二问的结果，排出了信誉等级。可借贷金额达一百万的为A级，不予借贷的为D级，B级和D级企业数量为1:2，可借贷金额在十万和一百万之间。</p>
+<p>3.最后求最佳年利率组合时，按2.所述的A级、B级、C级、D级分类，但级内企业的可借贷金额按信贷调整策略中求得的E计。</p>
+<p>0.0465为最佳年利率。</p>
+<p>4018868.59846974 为最大收益。</p>
+<h2 id="post-section-4">代码参考：</h2>
+<h3 id="code-data-prepro">data_prepro.py</h3>
+<details class="archive-code"><summary>展开 data_prepro.py 原始代码（122 行）</summary><pre tabindex="0" aria-label="Python 原始代码，可横向滚动"><code class="language-python">&quot;&quot;&quot;
+data_prepro.py -- 数据预处理
+&quot;&quot;&quot;
+
+import pandas as pd
+
+# 支持中文
+pd.set_option(&#x27;display.unicode.ambiguous_as_wide&#x27;,True)
+pd.set_option(&#x27;display.unicode.east_asian_width&#x27;,True)
+
+&quot;&quot;&quot;
+导入表格数据 -step1
+&quot;&quot;&quot;
+# 储存企业信息
+ent_dtf=pd.read_excel(r&quot;C:\Users\HP\Desktop\20国赛真题\C\附件1：123家有信贷记录企业的相关数据.xlsx&quot;,\
+sheet_name=&quot;企业信息&quot;, usecols=&quot;A,C,D&quot;,dtype=None, skiprows=None, nrows=None, \
+ na_filter=True, verbose=False, parse_dates=False, date_parser=None, \
+ comment=None, skipfooter=0,convert_float=None, mangle_dupe_cols=True);
+ 
+
+# # 进项发票信息
+jin_dtf=pd.read_excel(r&quot;C:\Users\HP\Desktop\20国赛真题\C\附件1：123家有信贷记录企业的相关数据.xlsx&quot;,\
+sheet_name=&quot;进项发票信息&quot;, usecols=&quot;A,C:E,G,H&quot;,dtype=None, skiprows=None, nrows=None, \
+ na_filter=True, verbose=False, parse_dates=True, date_parser=None, \
+ comment=None, skipfooter=0,convert_float=None, mangle_dupe_cols=True);
+ 
+# # 销项发票信息
+xiao_dtf=pd.read_excel(r&quot;C:\Users\HP\Desktop\20国赛真题\C\附件1：123家有信贷记录企业的相关数据.xlsx&quot;,\
+sheet_name=&quot;销项发票信息&quot;, usecols=&quot;A,C:E,G,H&quot;,dtype=None, skiprows=None, nrows=None, \
+ na_filter=True, verbose=False, parse_dates=False, date_parser=None, \
+ comment=None, skipfooter=0,convert_float=None, mangle_dupe_cols=True);
+
+
+
+#列表求差集法删掉“作废发票&quot;,保留&quot;有效发票1”&quot;有效发票2”&quot;有效发票3”等的做法  -- 存着供以后参考
+#DataFrame接受布尔索引
+# jin_dtf=jin_dtf.astype(str) #元素转换成字符格式
+# temp1=[&#x27;作废发票&#x27;];
+# print(temp1)
+# temp2=list(jin_dtf[&#x27;发票状态&#x27;])
+# ret=list(set(temp2)^set(temp1)) #求差集
+# print(ret)
+# next_jin_dtf = jin_dtf[jin_dtf[&#x27;发票状态&#x27;].isin(ret)]
+# print(next_jin_dtf)
+
+&quot;&quot;&quot;
+删掉作废发票和负数发票 -step2
+&quot;&quot;&quot;
+ret=[&#x27;有效发票&#x27;]
+next_jin_dtf = jin_dtf[jin_dtf[&#x27;发票状态&#x27;].isin(ret)]
+next_xiao_dtf=xiao_dtf[xiao_dtf[&#x27;发票状态&#x27;].isin(ret)]
+#储存所有进项发票信息的最终dateframe
+finally_jin_dtf = next_jin_dtf[next_jin_dtf[&#x27;价税合计&#x27;]&gt;0]
+#储存所有销项发票信息的最终dateframe
+finally_xiao_dtf = next_xiao_dtf[next_xiao_dtf[&#x27;价税合计&#x27;]&gt;0]
+
+
+&#x27;&#x27;&#x27;
+创建信誉等级为A、B、C、D对应的储存进项销项发票信息以及是否违约的dataframe，存入csv -step3
+&#x27;&#x27;&#x27;
+A_list=list(ent_dtf[ent_dtf[&#x27;信誉评级&#x27;]==&#x27;A&#x27;][&#x27;企业代号&#x27;])
+B_list=list(ent_dtf[ent_dtf[&#x27;信誉评级&#x27;]==&#x27;B&#x27;][&#x27;企业代号&#x27;])
+C_list=list(ent_dtf[ent_dtf[&#x27;信誉评级&#x27;]==&#x27;C&#x27;][&#x27;企业代号&#x27;])
+D_list=list(ent_dtf[ent_dtf[&#x27;信誉评级&#x27;]==&#x27;D&#x27;][&#x27;企业代号&#x27;])
+
+A_list_isweiyue = list(ent_dtf[ent_dtf[&#x27;信誉评级&#x27;]==&#x27;A&#x27;][&#x27;是否违约&#x27;])
+B_list_isweiyue=list(ent_dtf[ent_dtf[&#x27;信誉评级&#x27;]==&#x27;B&#x27;][&#x27;是否违约&#x27;])
+C_list_isweiyue=list(ent_dtf[ent_dtf[&#x27;信誉评级&#x27;]==&#x27;C&#x27;][&#x27;是否违约&#x27;])
+D_list_isweiyue=list(ent_dtf[ent_dtf[&#x27;信誉评级&#x27;]==&#x27;D&#x27;][&#x27;是否违约&#x27;])
+
+# print(A_list)
+# print(A_list_isweiyue)
+
+#A、B、C、D对应的进销项dataframe
+A_jin_dtf=pd.DataFrame()
+B_jin_dtf=pd.DataFrame()
+C_jin_dtf=pd.DataFrame()
+D_jin_dtf=pd.DataFrame()
+
+A_xiao_dtf=pd.DataFrame()
+B_xiao_dtf=pd.DataFrame()
+C_xiao_dtf=pd.DataFrame()
+D_xiao_dtf=pd.DataFrame()
+
+A_weiyue_dtf=pd.DataFrame({&#x27;企业代号&#x27;:A_list,&#x27;是否违约&#x27;:A_list_isweiyue})
+B_weiyue_dtf=pd.DataFrame({&#x27;企业代号&#x27;:B_list,&#x27;是否违约&#x27;:B_list_isweiyue})
+C_weiyue_dtf=pd.DataFrame({&#x27;企业代号&#x27;:C_list,&#x27;是否违约&#x27;:C_list_isweiyue})
+D_weiyue_dtf=pd.DataFrame({&#x27;企业代号&#x27;:D_list,&#x27;是否违约&#x27;:D_list_isweiyue})
+
+A_jin_dtf=A_jin_dtf.append(finally_jin_dtf[finally_jin_dtf[&#x27;企业代号&#x27;].isin(A_list)],\
+ignore_index=True)
+B_jin_dtf=B_jin_dtf.append(finally_jin_dtf[finally_jin_dtf[&#x27;企业代号&#x27;].isin(B_list)],\
+ignore_index=True)
+C_jin_dtf=C_jin_dtf.append(finally_jin_dtf[finally_jin_dtf[&#x27;企业代号&#x27;].isin(C_list)],\
+ignore_index=True)
+D_jin_dtf=D_jin_dtf.append(finally_jin_dtf[finally_jin_dtf[&#x27;企业代号&#x27;].isin(D_list)],\
+ignore_index=True)
+
+A_xiao_dtf=A_xiao_dtf.append(finally_xiao_dtf[finally_xiao_dtf[&#x27;企业代号&#x27;].isin(A_list)],\
+ignore_index=True)
+B_xiao_dtf=B_xiao_dtf.append(finally_xiao_dtf[finally_xiao_dtf[&#x27;企业代号&#x27;].isin(B_list)],\
+ignore_index=True)
+C_xiao_dtf=C_xiao_dtf.append(finally_xiao_dtf[finally_xiao_dtf[&#x27;企业代号&#x27;].isin(C_list)],\
+ignore_index=True)
+D_xiao_dtf=D_xiao_dtf.append(finally_xiao_dtf[finally_xiao_dtf[&#x27;企业代号&#x27;].isin(D_list)],\
+ignore_index=True)
+
+A_jin_dtf.to_csv(r&#x27;C:\Users\HP\Desktop\20C\A_jin.csv&#x27;)
+B_jin_dtf.to_csv(r&#x27;C:\Users\HP\Desktop\20C\B_jin.csv&#x27;)
+C_jin_dtf.to_csv(r&#x27;C:\Users\HP\Desktop\20C\C_jin.csv&#x27;)
+D_jin_dtf.to_csv(r&#x27;C:\Users\HP\Desktop\20C\D_jin.csv&#x27;)
+
+A_xiao_dtf.to_csv(r&#x27;C:\Users\HP\Desktop\20C\A_xiao.csv&#x27;)
+B_xiao_dtf.to_csv(r&#x27;C:\Users\HP\Desktop\20C\B_xiao.csv&#x27;)
+C_xiao_dtf.to_csv(r&#x27;C:\Users\HP\Desktop\20C\C_xiao.csv&#x27;)
+D_xiao_dtf.to_csv(r&#x27;C:\Users\HP\Desktop\20C\D_xiao.csv&#x27;)
+
+A_weiyue_dtf.to_csv(r&#x27;C:\Users\HP\Desktop\20C\A_weiyue_dtf.csv&#x27;)
+B_weiyue_dtf.to_csv(r&#x27;C:\Users\HP\Desktop\20C\B_weiyue_dtf.csv&#x27;)
+C_weiyue_dtf.to_csv(r&#x27;C:\Users\HP\Desktop\20C\C_weiyue_dtf.csv&#x27;)
+D_weiyue_dtf.to_csv(r&#x27;C:\Users\HP\Desktop\20C\D_weiyue_dtf.csv&#x27;)
+</code></pre></details>
+<h3 id="code-data-plot">data_plot.py</h3>
+<details class="archive-code"><summary>展开 data_plot.py 原始代码（334 行）</summary><pre tabindex="0" aria-label="Python 原始代码，可横向滚动"><code class="language-python">&quot;&quot;&quot;
+data_plot.py -- 画图+写入数据
+&quot;&quot;&quot;
+
+import pandas as pd
+import matplotlib.pyplot as plt
+import numpy as np
+
+# 支持中文
+plt.rcParams[&#x27;font.sans-serif&#x27;]=[&#x27;SimHei&#x27;] #用来正常显示中文标签
+plt.rcParams[&#x27;axes.unicode_minus&#x27;]=False #用来正常显示负号
+pd.set_option(&#x27;display.unicode.ambiguous_as_wide&#x27;,True)
+pd.set_option(&#x27;display.unicode.east_asian_width&#x27;,True)
+
+
+&#x27;&#x27;&#x27;
+读入数据
+&#x27;&#x27;&#x27;
+
+A_jin_dtf=pd.read_csv(r&#x27;C:\Users\HP\Desktop\20C\A_jin.csv&#x27;)
+B_jin_dtf=pd.read_csv(r&#x27;C:\Users\HP\Desktop\20C\B_jin.csv&#x27;)
+C_jin_dtf=pd.read_csv(r&#x27;C:\Users\HP\Desktop\20C\C_jin.csv&#x27;)
+D_jin_dtf=pd.read_csv(r&#x27;C:\Users\HP\Desktop\20C\D_jin.csv&#x27;)
+
+A_xiao_dtf=pd.read_csv(r&#x27;C:\Users\HP\Desktop\20C\A_xiao.csv&#x27;)
+B_xiao_dtf=pd.read_csv(r&#x27;C:\Users\HP\Desktop\20C\B_xiao.csv&#x27;)
+C_xiao_dtf=pd.read_csv(r&#x27;C:\Users\HP\Desktop\20C\C_xiao.csv&#x27;)
+D_xiao_dtf=pd.read_csv(r&#x27;C:\Users\HP\Desktop\20C\D_xiao.csv&#x27;)
+
+A_weiyue_dtf=pd.read_csv(r&#x27;C:\Users\HP\Desktop\20C\A_weiyue_dtf.csv&#x27;)
+B_weiyue_dtf=pd.read_csv(r&#x27;C:\Users\HP\Desktop\20C\B_weiyue_dtf.csv&#x27;)
+C_weiyue_dtf=pd.read_csv(r&#x27;C:\Users\HP\Desktop\20C\C_weiyue_dtf.csv&#x27;)
+D_weiyue_dtf=pd.read_csv(r&#x27;C:\Users\HP\Desktop\20C\D_weiyue_dtf.csv&#x27;)
+
+&quot;&quot;&quot;
+创建变量
+&quot;&quot;&quot;
+#所有企业代号
+A_list=[];
+B_list=[];
+C_list=[];
+D_list=[];
+
+for etpcode in A_weiyue_dtf[&#x27;企业代号&#x27;]:
+  A_list.append(etpcode)
+for etpcode in B_weiyue_dtf[&#x27;企业代号&#x27;]:
+  B_list.append(etpcode)
+for etpcode in C_weiyue_dtf[&#x27;企业代号&#x27;]:
+  C_list.append(etpcode)
+for etpcode in D_weiyue_dtf[&#x27;企业代号&#x27;]:
+  D_list.append(etpcode)
+
+#存放A、B、C、D的进项价税和销项金额
+A_jin_dic =dict()
+B_jin_dic =dict()
+C_jin_dic=dict()
+D_jin_dic=dict()
+
+A_xiao_dic =dict()
+B_xiao_dic =dict()
+C_xiao_dic=dict()
+D_xiao_dic=dict()
+
+A_jin_sum_dic =dict()
+B_jin_sum_dic =dict()
+C_jin_sum_dic=dict()
+D_jin_sum_dic=dict()
+
+A_xiao_sum_dic =dict()
+B_xiao_sum_dic =dict()
+C_xiao_sum_dic=dict()
+D_xiao_sum_dic=dict()
+
+#销额减进额/销额加进额
+A_xiao_jin_sdic=dict()
+B_xiao_jin_sdic=dict()
+C_xiao_jin_sdic=dict()
+D_xiao_jin_sdic=dict()
+
+#均值方差
+means1=[]
+vars1=[]
+
+for etpcode in A_list:
+  A_jin_dic[etpcode]=A_jin_dtf[A_jin_dtf[&#x27;企业代号&#x27;]==etpcode][&#x27;价税合计&#x27;]
+  A_xiao_dic[etpcode]=A_xiao_dtf[A_xiao_dtf[&#x27;企业代号&#x27;]==etpcode][&#x27;金额&#x27;]
+for etpcode in B_list:
+  B_jin_dic[etpcode]=B_jin_dtf[B_jin_dtf[&#x27;企业代号&#x27;]==etpcode][&#x27;价税合计&#x27;]
+  B_xiao_dic[etpcode]=B_xiao_dtf[B_xiao_dtf[&#x27;企业代号&#x27;]==etpcode][&#x27;金额&#x27;]
+for etpcode in C_list:
+  C_jin_dic[etpcode]=C_jin_dtf[C_jin_dtf[&#x27;企业代号&#x27;]==etpcode][&#x27;价税合计&#x27;]
+  C_xiao_dic[etpcode]=C_xiao_dtf[C_xiao_dtf[&#x27;企业代号&#x27;]==etpcode][&#x27;金额&#x27;]
+for etpcode in D_list:
+  D_jin_dic[etpcode]=D_jin_dtf[D_jin_dtf[&#x27;企业代号&#x27;]==etpcode][&#x27;价税合计&#x27;]
+  D_xiao_dic[etpcode]=D_xiao_dtf[D_xiao_dtf[&#x27;企业代号&#x27;]==etpcode][&#x27;金额&#x27;]
+  
+for etpcode in A_jin_dic:
+  A_jin_sum_dic[etpcode]=sum(A_jin_dic[etpcode])
+for etpcode in B_jin_dic:
+  B_jin_sum_dic[etpcode]=sum(B_jin_dic[etpcode])
+for etpcode in C_jin_dic:
+  C_jin_sum_dic[etpcode]=sum(C_jin_dic[etpcode])
+for etpcode in D_jin_dic:
+  D_jin_sum_dic[etpcode]=sum(D_jin_dic[etpcode])
+
+for etpcode in A_xiao_dic:
+  A_xiao_sum_dic[etpcode]=sum(A_xiao_dic[etpcode])
+  A_xiao_jin_sdic[etpcode]=(A_xiao_sum_dic[etpcode]\
+  -A_jin_sum_dic[etpcode])/(A_xiao_sum_dic[etpcode]+A_jin_sum_dic[etpcode])
+for etpcode in B_xiao_dic:
+  B_xiao_sum_dic[etpcode]=sum(B_xiao_dic[etpcode])
+  B_xiao_jin_sdic[etpcode]=(B_xiao_sum_dic[etpcode]\
+  -B_jin_sum_dic[etpcode])/(B_xiao_sum_dic[etpcode]+B_jin_sum_dic[etpcode])
+for etpcode in C_xiao_dic:
+  C_xiao_sum_dic[etpcode]=sum(C_xiao_dic[etpcode])
+  C_xiao_jin_sdic[etpcode]=(C_xiao_sum_dic[etpcode]\
+  -C_jin_sum_dic[etpcode])/(C_xiao_sum_dic[etpcode]+C_jin_sum_dic[etpcode])
+for etpcode in D_xiao_dic:
+  D_xiao_sum_dic[etpcode]=sum(D_xiao_dic[etpcode])
+  D_xiao_jin_sdic[etpcode]=(D_xiao_sum_dic[etpcode]\
+  -D_jin_sum_dic[etpcode])/(D_xiao_sum_dic[etpcode]+D_jin_sum_dic[etpcode])
+  
+
+# print(A_jin_dic)
+# print(A_jin_sum_dic)
+
+&quot;&quot;&quot;
+算均值方差
+&quot;&quot;&quot;
+means1.append(np.mean(list(A_jin_sum_dic.values())))
+means1.append(np.mean(list(B_jin_sum_dic.values())))
+means1.append(np.mean(list(C_jin_sum_dic.values())))
+means1.append(np.mean(list(D_jin_sum_dic.values())))
+means1.append(np.mean(list(A_xiao_sum_dic.values())))
+means1.append(np.mean(list(B_xiao_sum_dic.values())))
+means1.append(np.mean(list(C_xiao_sum_dic.values())))
+means1.append(np.mean(list(D_xiao_sum_dic.values())))
+vars1.append(np.var(list(A_jin_sum_dic.values()), ddof = 1))
+vars1.append(np.var(list(B_jin_sum_dic.values()), ddof = 1))
+vars1.append(np.var(list(C_jin_sum_dic.values()), ddof = 1))
+vars1.append(np.var(list(D_jin_sum_dic.values()), ddof = 1))
+vars1.append(np.var(list(A_xiao_sum_dic.values()), ddof = 1))
+vars1.append(np.var(list(B_xiao_sum_dic.values()), ddof = 1))
+vars1.append(np.var(list(C_xiao_sum_dic.values()), ddof = 1))
+vars1.append(np.var(list(D_xiao_sum_dic.values()), ddof = 1))
+var_mean_dtf=pd.DataFrame(columns=[&#x27;A进&#x27;,&#x27;B进&#x27;,\
+&#x27;C进&#x27;,&#x27;D进&#x27;,&#x27;A销&#x27;,&#x27;B销&#x27;,&#x27;C销&#x27;,&#x27;D销&#x27;],data=[means1,vars1],\
+index=[&#x27;mean&#x27;,&#x27;var&#x27;])
+
+&quot;&quot;&quot;
+写入数据
+&quot;&quot;&quot;
+#A、B、C、D中每个企业编号代表的企业总进项发票价税
+A_jin_sum_dtf=pd.DataFrame(A_jin_sum_dic,index=[0])
+B_jin_sum_dtf=pd.DataFrame(B_jin_sum_dic,index=[0])
+C_jin_sum_dtf=pd.DataFrame(C_jin_sum_dic,index=[0])
+D_jin_sum_dtf=pd.DataFrame(D_jin_sum_dic,index=[0])
+A_xiao_sum_dtf=pd.DataFrame(A_xiao_sum_dic,index=[0])
+B_xiao_sum_dtf=pd.DataFrame(B_xiao_sum_dic,index=[0])
+C_xiao_sum_dtf=pd.DataFrame(C_xiao_sum_dic,index=[0])
+D_xiao_sum_dtf=pd.DataFrame(D_xiao_sum_dic,index=[0])
+A_jin_sum_dtf.to_csv(r&#x27;C:\Users\HP\Desktop\20C\A_jin_sum.csv&#x27;)
+B_jin_sum_dtf.to_csv(r&#x27;C:\Users\HP\Desktop\20C\B_jin_sum.csv&#x27;)
+C_jin_sum_dtf.to_csv(r&#x27;C:\Users\HP\Desktop\20C\C_jin_sum.csv&#x27;)
+D_jin_sum_dtf.to_csv(r&#x27;C:\Users\HP\Desktop\20C\D_jin_sum.csv&#x27;)
+A_xiao_sum_dtf.to_csv(r&#x27;C:\Users\HP\Desktop\20C\A_xiao_sum.csv&#x27;)
+B_xiao_sum_dtf.to_csv(r&#x27;C:\Users\HP\Desktop\20C\B_xiao_sum.csv&#x27;)
+C_xiao_sum_dtf.to_csv(r&#x27;C:\Users\HP\Desktop\20C\C_xiao_sum.csv&#x27;)
+D_xiao_sum_dtf.to_csv(r&#x27;C:\Users\HP\Desktop\20C\D_xiao_sum.csv&#x27;)
+#写入均值方差
+var_mean_dtf.to_csv(r&#x27;C:\Users\HP\Desktop\20C\var_mean.csv&#x27;)
+#A、B、C、D中每个企业编号代表的企业总销项发票金额
+&quot;&quot;&quot;
+画图
+&quot;&quot;&quot;
+#画进项-企业代号图
+fig = plt.figure(num=1,figsize=(10,4))
+plt.bar(A_jin_sum_dic.keys(),A_jin_sum_dic.values())
+plt.xlabel(&#x27;企业编号&#x27;)
+plt.ylabel(&#x27;总进项发票价税&#x27;)
+plt.title(&#x27;信誉等级为A&#x27;)
+plt.savefig(r&quot;C:\Users\HP\Desktop\20C\信誉等级为A进项.jpg&quot;,\
+bbox_inches=&#x27;tight&#x27;, pad_inches=0.1)
+# plt.show()
+
+fig = plt.figure(num=2,figsize=(10,4))
+plt.bar(A_xiao_sum_dic.keys(),A_xiao_sum_dic.values())
+plt.xlabel(&#x27;企业编号&#x27;)
+plt.ylabel(&#x27;总销项发票金额&#x27;)
+plt.title(&#x27;信誉等级为A&#x27;)
+plt.savefig(r&quot;C:\Users\HP\Desktop\20C\信誉等级为A销项.jpg&quot;,\
+bbox_inches=&#x27;tight&#x27;, pad_inches=0.1)
+# plt.show()
+
+fig = plt.figure(num=3,figsize=(10,4))
+plt.bar(B_jin_sum_dic.keys(),B_jin_sum_dic.values())
+plt.xlabel(&#x27;企业编号&#x27;)
+plt.ylabel(&#x27;总进项发票价税&#x27;)
+plt.title(&#x27;信誉等级为B&#x27;)
+plt.xticks(rotation=40)
+plt.savefig(r&quot;C:\Users\HP\Desktop\20C\信誉等级为B进项.jpg&quot;,\
+bbox_inches=&#x27;tight&#x27;, pad_inches=0.1)
+# plt.show()
+
+fig = plt.figure(num=4,figsize=(10,4))
+plt.bar(B_xiao_sum_dic.keys(),B_xiao_sum_dic.values())
+plt.xlabel(&#x27;企业编号&#x27;)
+plt.ylabel(&#x27;总销项发票金额&#x27;)
+plt.title(&#x27;信誉等级为B&#x27;)
+plt.xticks(rotation=40)
+plt.savefig(r&quot;C:\Users\HP\Desktop\20C\信誉等级为B销项.jpg&quot;,\
+bbox_inches=&#x27;tight&#x27;, pad_inches=0.1)
+# plt.show()
+
+fig = plt.figure(num=5,figsize=(10,4))
+plt.bar(C_jin_sum_dic.keys(),C_jin_sum_dic.values())
+plt.xlabel(&#x27;企业编号&#x27;)
+plt.ylabel(&#x27;总进项发票价税&#x27;)
+plt.title(&#x27;信誉等级为C&#x27;)
+plt.xticks(rotation=40)
+plt.savefig(r&quot;C:\Users\HP\Desktop\20C\信誉等级为C进项.jpg&quot;,\
+bbox_inches=&#x27;tight&#x27;, pad_inches=0.1)
+# plt.show()
+
+fig = plt.figure(num=6,figsize=(10,4))
+plt.bar(C_xiao_sum_dic.keys(),C_xiao_sum_dic.values())
+plt.xlabel(&#x27;企业编号&#x27;)
+plt.ylabel(&#x27;总销项发票金额&#x27;)
+plt.title(&#x27;信誉等级为C&#x27;)
+plt.xticks(rotation=40)
+plt.savefig(r&quot;C:\Users\HP\Desktop\20C\信誉等级为C销项.jpg&quot;,\
+bbox_inches=&#x27;tight&#x27;, pad_inches=0.1)
+# plt.show()
+
+fig = plt.figure(num=7,figsize=(10,4))
+plt.bar(D_jin_sum_dic.keys(),D_jin_sum_dic.values())
+plt.xlabel(&#x27;企业编号&#x27;)
+plt.ylabel(&#x27;总进项发票价税&#x27;)
+plt.title(&#x27;信誉等级为D&#x27;)
+plt.savefig(r&quot;C:\Users\HP\Desktop\20C\信誉等级为D进项.jpg&quot;,\
+bbox_inches=&#x27;tight&#x27;, pad_inches=0.1)
+# plt.show()
+
+fig = plt.figure(num=9,figsize=(10,4))
+plt.bar(A_xiao_jin_sdic.keys(),A_xiao_jin_sdic.values())
+plt.xlabel(&#x27;企业编号&#x27;)
+plt.ylabel(&#x27;总销项发票金额与总进项发票价税之差与其二者和的商&#x27;)
+plt.title(&#x27;信誉等级为A&#x27;)
+plt.savefig(r&quot;C:\Users\HP\Desktop\20C\信誉等级为A销进项差和商.jpg&quot;,\
+bbox_inches=&#x27;tight&#x27;, pad_inches=0.1)
+plt.show()
+
+fig = plt.figure(num=10,figsize=(10,4))
+plt.bar(D_xiao_jin_sdic.keys(),D_xiao_jin_sdic.values())
+plt.xlabel(&#x27;企业编号&#x27;)
+plt.ylabel(&#x27;总销项发票金额与总进项发票价税之差与其二者和的商&#x27;)
+plt.title(&#x27;信誉等级为D&#x27;)
+plt.savefig(r&quot;C:\Users\HP\Desktop\20C\信誉等级为D销进项差和商.jpg&quot;,\
+bbox_inches=&#x27;tight&#x27;, pad_inches=0.1)
+plt.show()
+
+fig = plt.figure(num=11,figsize=(10,4))
+plt.bar(C_xiao_jin_sdic.keys(),C_xiao_jin_sdic.values())
+plt.xlabel(&#x27;企业编号&#x27;)
+plt.ylabel(&#x27;总销项发票金额与总进项发票价税之差与其二者和的商&#x27;)
+plt.title(&#x27;信誉等级为C&#x27;)
+plt.xticks(rotation=40)
+plt.savefig(r&quot;C:\Users\HP\Desktop\20C\信誉等级为C销进项差和商.jpg&quot;,\
+bbox_inches=&#x27;tight&#x27;, pad_inches=0.1)
+plt.show()
+
+fig = plt.figure(num=12,figsize=(10,4))
+plt.bar(B_xiao_jin_sdic.keys(),B_xiao_jin_sdic.values())
+plt.xlabel(&#x27;企业编号&#x27;)
+plt.ylabel(&#x27;总销项发票金额与总进项发票价税之差与其二者和的商&#x27;)
+plt.title(&#x27;信誉等级为B&#x27;)
+plt.xticks(rotation=40)
+plt.savefig(r&quot;C:\Users\HP\Desktop\20C\信誉等级为B销进项差和商.jpg&quot;,\
+bbox_inches=&#x27;tight&#x27;, pad_inches=0.1)
+plt.show()
+
+#A、B、C、D进项箱型图
+temp_data=([list(A_jin_sum_dic.values()),list(B_jin_sum_dic.values()),\
+list(C_jin_sum_dic.values()),list(D_jin_sum_dic.values())])
+ax = plt.subplot()
+ax.boxplot(temp_data)
+ax.set_xticklabels([&#x27;A&#x27;, &#x27;B&#x27;, &#x27;C&#x27;, &#x27;D&#x27;])
+ax.set_ylabel(&#x27;总进项发票价税&#x27;)
+ax.set_title(&#x27;箱型图&#x27;)
+plt.savefig(r&quot;C:\Users\HP\Desktop\20C\进项箱型图.jpg&quot;,\
+bbox_inches=&#x27;tight&#x27;, pad_inches=0.1)
+plt.show()
+
+#剔除E1后箱型图
+except_E1_dic=A_jin_sum_dic.copy()
+del except_E1_dic[&#x27;E1&#x27;]
+temp_data=([list(except_E1_dic.values()),list(B_jin_sum_dic.values()),\
+list(C_jin_sum_dic.values()),list(D_jin_sum_dic.values())])
+ax = plt.subplot()
+ax.boxplot(temp_data)
+ax.set_xticklabels([&#x27;A&#x27;, &#x27;B&#x27;, &#x27;C&#x27;, &#x27;D&#x27;])
+ax.set_ylabel(&#x27;总进项发票价税&#x27;)
+ax.set_title(&#x27;剔除***电器销售有限公司后的箱型图&#x27;)
+plt.savefig(r&quot;C:\Users\HP\Desktop\20C\进项箱型图（除E1）.jpg&quot;,\
+bbox_inches=&#x27;tight&#x27;, pad_inches=0.1)
+plt.show()
+
+#A、B、C、D销项箱型图
+temp_data=([list(A_xiao_sum_dic.values()),list(B_xiao_sum_dic.values()),\
+list(C_xiao_sum_dic.values()),list(D_xiao_sum_dic.values())])
+ax = plt.subplot()
+ax.boxplot(temp_data)
+ax.set_xticklabels([&#x27;A&#x27;, &#x27;B&#x27;, &#x27;C&#x27;, &#x27;D&#x27;])
+ax.set_ylabel(&#x27;总销项发票价税&#x27;)
+ax.set_title(&#x27;箱型图&#x27;)
+plt.savefig(r&quot;C:\Users\HP\Desktop\20C\销项箱型图.jpg&quot;,\
+bbox_inches=&#x27;tight&#x27;, pad_inches=0.1)
+plt.show()
+
+#剔除E1后箱型图
+except_E1_dic=A_xiao_sum_dic.copy()
+del except_E1_dic[&#x27;E1&#x27;]
+temp_data=([list(except_E1_dic.values()),list(B_xiao_sum_dic.values()),\
+list(C_xiao_sum_dic.values()),list(D_xiao_sum_dic.values())])
+ax = plt.subplot()
+ax.boxplot(temp_data)
+ax.set_xticklabels([&#x27;A&#x27;, &#x27;B&#x27;, &#x27;C&#x27;, &#x27;D&#x27;])
+ax.set_ylabel(&#x27;总销项发票价税&#x27;)
+ax.set_title(&#x27;除***电器销售有限公司后的箱型图&#x27;)
+plt.savefig(r&quot;C:\Users\HP\Desktop\20C\销项箱型图（除E1）.jpg&quot;,\
+bbox_inches=&#x27;tight&#x27;, pad_inches=0.1)
+plt.show()
+
+</code></pre></details>
+<h3 id="code-q1-AHP">q1_AHP.py</h3>
+<details class="archive-code"><summary>展开 q1_AHP.py 原始代码（129 行）</summary><pre tabindex="0" aria-label="Python 原始代码，可横向滚动"><code class="language-python">&quot;&quot;&quot;
+q1_AHP.py -- 层次分析法
+&quot;&quot;&quot;
+import numpy as np
+import pandas as pd
+
+# 支持中文
+pd.set_option(&#x27;display.unicode.ambiguous_as_wide&#x27;,True)
+pd.set_option(&#x27;display.unicode.east_asian_width&#x27;,True)
+
+#判断矩阵2
+panduanjuzheng_2=np.matrix([[1,2,4],[1/2,1,2],[1/4,1/2,1]])
+panduanjuzheng_2=panduanjuzheng_2.T
+
+w=np.linalg.eig(panduanjuzheng_2)   #np.linalg.eig(matri)返回特征值和特征向量
+tzz=np.max(w[0])   #最大特征值
+t=np.argwhere(w[0]==tzz) #寻找最大特征值所在的行和列
+tzx=w[1][::-1,t[0]]    #最大特征值对应的特征向量
+w1=tzx/sum(tzx)
+
+#一致性检验(本来就是一致矩阵，必然通过）
+RILIST=[0,0,0.58,0.9,1.12,1.24,1.32,1.41,1.45,1.49,1.52,1.54,1.56,1.58,1.59]
+n=panduanjuzheng_2.shape[0]
+RI=RILIST[n]
+CI=(tzz-n)/(n-1)
+CR=CI/RI
+# print(CR)
+print(&quot;通过一致性检验&quot;) if CR&lt;0.1 else print(&quot;没有通过一致性检验&quot;)
+
+&#x27;&#x27;&#x27;
+判断矩阵1的指标权重w2为=[0.8 0.2] ,否是违约 信誉评级
+0 B是 C是 A否 B否 C否
+fina_w=
+[0 B是 C是 
+ A否 B否 C否
+]
+&#x27;&#x27;&#x27;
+
+fina_w =np.matrix([[0,0.2+0.2*w1[1,0],0.2+0.2*w1[2,0]],\
+[0.8+0.2*w1[0,0],0.8+0.2*w1[1,0],0.8+0.2*w1[2,0]]])
+fina_w=np.dot(fina_w,1/np.sum(fina_w))
+print(fina_w)
+# print(np.sum(fina_w))
+
+&#x27;&#x27;&#x27;
+读入数据赋权重
+&#x27;&#x27;&#x27;
+A_weiyue_dtf=pd.read_csv(r&quot;C:\Users\HP\Desktop\20C\A_weiyue_dtf.csv&quot;)
+B_weiyue_dtf=pd.read_csv(r&quot;C:\Users\HP\Desktop\20C\B_weiyue_dtf.csv&quot;)
+C_weiyue_dtf=pd.read_csv(r&quot;C:\Users\HP\Desktop\20C\C_weiyue_dtf.csv&quot;)
+
+#企业个数
+A=(len(list(A_weiyue_dtf[A_weiyue_dtf[&#x27;是否违约&#x27;]==&#x27;否&#x27;][&#x27;是否违约&#x27;])))
+B_weiyue=(len(list(B_weiyue_dtf[B_weiyue_dtf[&#x27;是否违约&#x27;]==&#x27;是&#x27;][&#x27;是否违约&#x27;])))
+C_weiyue=(len(list(C_weiyue_dtf[C_weiyue_dtf[&#x27;是否违约&#x27;]==&#x27;是&#x27;][&#x27;是否违约&#x27;])))
+B_notweiyue=(len(list(B_weiyue_dtf[B_weiyue_dtf[&#x27;是否违约&#x27;]==&#x27;否&#x27;][&#x27;是否违约&#x27;])))
+C_notweiyue=(len(list(C_weiyue_dtf[C_weiyue_dtf[&#x27;是否违约&#x27;]==&#x27;否&#x27;][&#x27;是否违约&#x27;])))
+
+per_A_c_load=10000000
+per_B_nw_c_load=10000000
+per_C_nw_c_load=10000000
+per_C_w_c_load=10000000
+per_B_w_c_load=10000000
+sum_fund=(A+B_weiyue+C_weiyue+B_notweiyue+C_notweiyue)*1000000;# 年度信贷总额固定
+while ((per_A_c_load&gt;=1000000)or(per_B_nw_c_load&gt;=1000000)\
+or(per_C_nw_c_load&gt;=1000000)or(per_C_w_c_load&gt;=1000000)or\
+(all_B_w_c_load&gt;=1000000)):
+  x=sum_fund/(((fina_w[0,1]*B_weiyue)+\
+  (fina_w[0,2]*C_weiyue)+(fina_w[1,0]*A)+\
+  (fina_w[1,1]*B_notweiyue)+(fina_w[1,2]*C_notweiyue)))
+
+  per_A_c_load=x*fina_w[1,0]
+  per_B_nw_c_load=x*fina_w[1,1]
+  per_C_nw_c_load=x*fina_w[1,2]
+  per_B_w_c_load=x*fina_w[0,1]
+  per_C_w_c_load=x*fina_w[0,2]
+
+  all_A_c_load=per_A_c_load*A
+  all_B_nw_c_load=per_B_nw_c_load*B_notweiyue
+  all_C_nw_c_load=per_C_nw_c_load*C_notweiyue
+  all_C_w_c_load=per_C_w_c_load*C_weiyue
+  all_B_w_c_load=per_B_w_c_load*B_weiyue
+  sum_fund=sum_fund-100
+
+print(sum_fund) #年度信贷最大值
+print(per_A_c_load,per_B_nw_c_load,per_C_nw_c_load)
+print(per_A_c_load,per_B_w_c_load,per_C_w_c_load)
+
+per_A_c_load=0
+per_B_nw_c_load=0
+per_C_nw_c_load=0
+per_C_w_c_load=0
+per_B_w_c_load=0
+sum_fund= (A+B_weiyue+C_weiyue+B_notweiyue+C_notweiyue)*100000
+while ((per_A_c_load&lt;=100000)or(per_B_nw_c_load&lt;=100000)\
+or(per_C_nw_c_load&lt;=100000)or(per_C_w_c_load&lt;=100000)or\
+(all_B_w_c_load&lt;=100000)):
+  x=sum_fund/(((fina_w[0,1]*B_weiyue)+\
+  (fina_w[0,2]*C_weiyue)+(fina_w[1,0]*A)+\
+  (fina_w[1,1]*B_notweiyue)+(fina_w[1,2]*C_notweiyue)))
+
+  per_A_c_load=x*fina_w[1,0]
+  per_B_nw_c_load=x*fina_w[1,1]
+  per_C_nw_c_load=x*fina_w[1,2]
+  per_B_w_c_load=x*fina_w[0,1]
+  per_C_w_c_load=x*fina_w[0,2]
+
+  all_A_c_load=per_A_c_load*A
+  all_B_nw_c_load=per_B_nw_c_load*B_notweiyue
+  all_C_nw_c_load=per_C_nw_c_load*C_notweiyue
+  all_C_w_c_load=per_C_w_c_load*C_weiyue
+  all_B_w_c_load=per_B_w_c_load*B_weiyue
+  sum_fund=sum_fund+100
+
+print(sum_fund)
+print(per_A_c_load,per_B_nw_c_load,per_C_nw_c_load)
+print(per_A_c_load,per_B_w_c_load,per_C_w_c_load)
+
+# #计算q3信誉评级分钱数，废稿
+# per_A_c_load=all_A_c_load/A/sum_fund
+# per_B_c_load=(all_B_nw_c_load+all_B_w_c_load)/(B_notweiyue+B_weiyue)/sum_fund
+# per_C_c_load=(all_C_nw_c_load+all_C_w_c_load)/(C_notweiyue+C_weiyue)/sum_fund
+# q3_classify_sum_fund=100000000/302*123
+# per_A_c_load=per_A_c_load*q3_classify_sum_fund
+# per_B_c_load=per_B_c_load*q3_classify_sum_fund
+# per_C_c_load=per_C_c_load*q3_classify_sum_fund
+# print(per_A_c_load,per_B_c_load,per_C_c_load)
+# print(q3_classify_sum_fund)
+</code></pre></details>
+<h3 id="code-q2-data-prepro">q2_data_prepro.py</h3>
+<p>（这里注释掉的代码是需要的，注释掉是为了跑它下面的数据快）</p>
+<details class="archive-code"><summary>展开 q2_data_prepro.py 原始代码（177 行）</summary><pre tabindex="0" aria-label="Python 原始代码，可横向滚动"><code class="language-python">&quot;&quot;&quot;
+q2_data_prepro.py -- 数据预处理
+&quot;&quot;&quot;
+
+import pandas as pd
+import numpy as np
+
+# 支持中文
+pd.set_option(&#x27;display.unicode.ambiguous_as_wide&#x27;,True)
+pd.set_option(&#x27;display.unicode.east_asian_width&#x27;,True)
+
+&quot;&quot;&quot;
+导入表格数据 -step1
+&quot;&quot;&quot;
+# 储存企业信息
+ent_dtf=pd.read_excel(r&quot;C:\Users\HP\Desktop\20国赛真题\C\附件2：302家无信贷记录企业的相关数据.xlsx&quot;,\
+sheet_name=&quot;企业信息&quot;, usecols=&quot;A,B&quot;,dtype=None, skiprows=None, nrows=None, \
+ na_filter=True, verbose=False, parse_dates=False, date_parser=None, \
+ comment=None, skipfooter=0,convert_float=None, mangle_dupe_cols=True);
+ 
+
+ # 进项发票信息
+jin_dtf=pd.read_excel(r&quot;C:\Users\HP\Desktop\20国赛真题\C\附件2：302家无信贷记录企业的相关数据.xlsx&quot;,\
+sheet_name=&quot;进项发票信息&quot;, usecols=&quot;A,C:H&quot;,dtype=None, skiprows=None, nrows=None, \
+ na_filter=True, verbose=False, parse_dates=True, date_parser=None, \
+ comment=None, skipfooter=0,convert_float=None, mangle_dupe_cols=True);
+ 
+ # 销项发票信息
+xiao_dtf=pd.read_excel(r&quot;C:\Users\HP\Desktop\20国赛真题\C\附件2：302家无信贷记录企业的相关数据.xlsx&quot;,\
+sheet_name=&quot;销项发票信息&quot;, usecols=&quot;A,C:H&quot;,dtype=None, skiprows=None, nrows=None, \
+ na_filter=True, verbose=False, parse_dates=False, date_parser=None, \
+ comment=None, skipfooter=0,convert_float=None, mangle_dupe_cols=True);
+ 
+ #最终数据存储
+q2_dtf=ent_dtf.copy()
+
+#数据存储每一列
+jiashui_jin=list()
+jine_xiao=list()
+times_jin=list()
+times_xiao=list()
+valid_in_jin =list()
+valid_in_xiao=list()
+taxbi_jin=list()
+taxbi_chu=list()
+
+#企业编号
+etp_list = list(ent_dtf[&#x27;企业代号&#x27;])
+# coop_dic={
+#存每列数据
+print(1)
+# for etpcode in etp_list:
+  # # print(jin_dtf[&#x27;企业代号&#x27;]==etpcode)
+  # # print((jin_dtf[&#x27;价税合计&#x27;]&gt;0))
+  # # print(jin_dtf[&#x27;发票状态&#x27;]==&#x27;有效发票&#x27;)
+  # jiashui_jin.append(np.sum(list(jin_dtf[(jin_dtf[&#x27;企业代号&#x27;]==etpcode)&amp; \
+  # (jin_dtf[&#x27;发票状态&#x27;]==&#x27;有效发票&#x27;) &amp; (jin_dtf[&#x27;价税合计&#x27;]&gt;0)][&#x27;价税合计&#x27;])))
+  # jine_xiao.append(np.sum(list(xiao_dtf[(xiao_dtf[&#x27;企业代号&#x27;]==etpcode)&amp; \
+  # (xiao_dtf[&#x27;发票状态&#x27;]==&#x27;有效发票&#x27;) &amp; (xiao_dtf[&#x27;价税合计&#x27;]&gt;0)][&#x27;金额&#x27;])))
+  # times_xiao.append(len(list(xiao_dtf[xiao_dtf[&#x27;企业代号&#x27;]==etpcode][&#x27;金额&#x27;])))
+  # times_jin.append(len(list(jin_dtf[jin_dtf[&#x27;企业代号&#x27;]==etpcode][&#x27;价税合计&#x27;])))
+  # valid_in_jin.append((len(list(jin_dtf[(jin_dtf[&#x27;企业代号&#x27;]==etpcode)&amp; \
+  # (jin_dtf[&#x27;发票状态&#x27;]==&#x27;有效发票&#x27;) &amp; (jin_dtf[&#x27;价税合计&#x27;]&gt;0)][&#x27;价税合计&#x27;])))/times_jin[-1])
+  # valid_in_xiao.append((len(list(xiao_dtf[(xiao_dtf[&#x27;企业代号&#x27;]==etpcode)&amp; \
+  # (xiao_dtf[&#x27;发票状态&#x27;]==&#x27;有效发票&#x27;) &amp; (xiao_dtf[&#x27;价税合计&#x27;]&gt;0)][&#x27;金额&#x27;])))/times_xiao[-1])
+  # taxbi_jin.append(np.sum(list(jin_dtf[(jin_dtf[&#x27;企业代号&#x27;]==etpcode)&amp; \
+  # (jin_dtf[&#x27;发票状态&#x27;]==&#x27;有效发票&#x27;) &amp; (jin_dtf[&#x27;价税合计&#x27;]&gt;0)][&#x27;税额&#x27;]))/jiashui_jin[-1])
+  # taxbi_chu.append(np.sum(list(xiao_dtf[(xiao_dtf[&#x27;企业代号&#x27;]==etpcode)&amp; \
+  # (xiao_dtf[&#x27;发票状态&#x27;]==&#x27;有效发票&#x27;) &amp; (xiao_dtf[&#x27;价税合计&#x27;]&gt;0)][&#x27;税额&#x27;]))\
+  # /np.sum(list(xiao_dtf[(xiao_dtf[&#x27;企业代号&#x27;]==etpcode)&amp; \
+  # (xiao_dtf[&#x27;发票状态&#x27;]==&#x27;有效发票&#x27;) &amp; (xiao_dtf[&#x27;价税合计&#x27;]&gt;0)][&#x27;价税合计&#x27;])))
+
+# print(2)
+# q2_dtf[&#x27;进项发票笔数&#x27;]=times_jin
+# q2_dtf[&#x27;销项发票笔数&#x27;]=times_xiao
+# q2_dtf[&#x27;有效进项发票比例&#x27;]=valid_in_jin
+# q2_dtf[&#x27;有效销项发票比例&#x27;]=valid_in_xiao
+# q2_dtf[&#x27;进项发票价税合计&#x27;]=jiashui_jin
+# q2_dtf[&#x27;销项发票金额&#x27;]=jine_xiao
+# q2_dtf[&#x27;进项发票税率&#x27;]=taxbi_jin
+# q2_dtf[&#x27;销项发票税率&#x27;]=taxbi_chu
+
+# &quot;&quot;&quot;
+# 存储十项数据 -step2
+# &quot;&quot;&quot;
+# print(3)
+# q2_dtf.to_csv(r&#x27;C:\Users\HP\Desktop\20C\q2data1.csv&#x27;)
+# print(4)
+
+&quot;&quot;&quot;
+处理客户与合作次数数据 --step3
+&quot;&quot;&quot;
+#数据准备
+coop_jin_dtf=jin_dtf[[&#x27;企业代号&#x27;,&#x27;销方单位代号&#x27;]]
+coop_xiao_dtf=xiao_dtf[[&#x27;企业代号&#x27;,&#x27;购方单位代号&#x27;]]
+
+temp_key=list()
+for etp in etp_list:
+  temp_key.append(etp+&quot;合作客户&quot;)
+  temp_key.append(etp+&quot;合作次数&quot;)
+coop_jin_dic=dict.fromkeys(temp_key)
+coop_xiao_dic=dict.fromkeys(temp_key)
+
+for etp in etp_list:
+  # print(&quot;There&quot;)
+  #进项客户
+  for costom in set(list(coop_jin_dtf\
+  [coop_jin_dtf[&#x27;企业代号&#x27;]==etp][&#x27;销方单位代号&#x27;])):
+    if  coop_jin_dic[etp+&quot;合作客户&quot;]== None:
+      coop_jin_dic[etp+&quot;合作客户&quot;]=[costom]
+    else:
+      coop_jin_dic[etp+&quot;合作客户&quot;].append(costom)
+    if  coop_jin_dic[etp+&quot;合作次数&quot;]== None:
+      coop_jin_dic[etp+&quot;合作次数&quot;]=[len(list(coop_jin_dtf[\
+      (coop_jin_dtf[&#x27;企业代号&#x27;]==etp)&amp;\
+      (coop_jin_dtf[&#x27;销方单位代号&#x27;]==costom)][&#x27;销方单位代号&#x27;]))]
+    else:
+      coop_jin_dic[etp+&quot;合作次数&quot;].append(len(list(coop_jin_dtf[\
+      (coop_jin_dtf[&#x27;企业代号&#x27;]==etp)&amp;\
+      (coop_jin_dtf[&#x27;销方单位代号&#x27;]==costom)][&#x27;销方单位代号&#x27;])))
+      
+  #销项客户
+  for costom in set(list(coop_xiao_dtf\
+  [coop_xiao_dtf[&#x27;企业代号&#x27;]==etp][&#x27;购方单位代号&#x27;])):
+    if  coop_xiao_dic[etp+&quot;合作客户&quot;]== None:
+      coop_xiao_dic[etp+&quot;合作客户&quot;]=[costom]
+    else:
+      coop_xiao_dic[etp+&quot;合作客户&quot;].append(costom)
+    if  coop_xiao_dic[etp+&quot;合作次数&quot;]== None:
+      coop_xiao_dic[etp+&quot;合作次数&quot;]=[len(list(coop_xiao_dtf[\
+      (coop_xiao_dtf[&#x27;企业代号&#x27;]==etp)&amp;\
+      (coop_xiao_dtf[&#x27;购方单位代号&#x27;]==costom)][&#x27;购方单位代号&#x27;]))]
+    else:
+      coop_xiao_dic[etp+&quot;合作次数&quot;].append(len(list(coop_xiao_dtf[\
+      (coop_xiao_dtf[&#x27;企业代号&#x27;]==etp)&amp;\
+      (coop_xiao_dtf[&#x27;购方单位代号&#x27;]==costom)][&#x27;购方单位代号&#x27;])))
+
+print(5)
+# 最大的数据长度，即对于某企业最多的销/购方单位数，为了标准化写入csv
+max_len1=0 
+max_len2=0
+for key in temp_key:
+  value1=coop_jin_dic.get(key)
+  value2=coop_xiao_dic.get(key)
+  temp_len1=len(value1)
+  temp_len2=len(value2)
+  if temp_len1&gt;max_len1:
+    max_len1=temp_len1
+  if temp_len2&gt;max_len2:
+    max_len2=temp_len2
+for key in temp_key:
+  value1=coop_jin_dic.get(key)
+  value2=coop_xiao_dic.get(key)
+  temp_len1=len(value1)
+  temp_len2=len(value2)
+  while(temp_len1&lt;max_len1):
+    coop_jin_dic[key].append(None)
+    temp_len1=temp_len1+1
+  while(temp_len2&lt;max_len2):
+    coop_xiao_dic[key].append(None)
+    temp_len2=temp_len2+1
+print(coop_xiao_dic)
+print(coop_jin_dic)
+
+q2_coop_xiao_dtf=pd.DataFrame(coop_xiao_dic)
+q2_coop_jin_dtf=pd.DataFrame(coop_jin_dic)
+
+print(6)
+
+&quot;&quot;&quot;
+存储客户与合作次数数据--step4
+&quot;&quot;&quot;
+q2_coop_xiao_dtf.to_csv(r&#x27;C:\Users\HP\Desktop\20C\q2_coop_xiao.csv&#x27;)
+q2_coop_jin_dtf.to_csv(r&#x27;C:\Users\HP\Desktop\20C\q2_coop_jin.csv&#x27;)
+
+print(7)
+</code></pre></details>
+<h3 id="code-q2-AHP">q2_AHP.py</h3>
+<details class="archive-code"><summary>展开 q2_AHP.py 原始代码（165 行）</summary><pre tabindex="0" aria-label="Python 原始代码，可横向滚动"><code class="language-python">&quot;&quot;&quot;
+q2_AHP.py -- 层次分析法
+&quot;&quot;&quot;
+import numpy as np
+import pandas as pd
+
+# 支持中文
+pd.set_option(&#x27;display.unicode.ambiguous_as_wide&#x27;,True)
+pd.set_option(&#x27;display.unicode.east_asian_width&#x27;,True)
+
+q2_data=pd.read_csv(r&#x27;C:\Users\HP\Desktop\20C\q2data1.csv&#x27;)
+
+&#x27;&#x27;&#x27;
+评判标准数据
+&#x27;&#x27;&#x27;
+#评价标准1-销项与进项的成功交易发票数
+jin_bi=q2_data[&#x27;进项发票笔数&#x27;]
+xiao_bi=q2_data[&#x27;销项发票笔数&#x27;]
+youxiao_jin_ratio=q2_data[&#x27;有效进项发票比例&#x27;]
+youxiao_xiao_ratio=q2_data[&#x27;有效销项发票比例&#x27;]
+youxiao_jin_bi=youxiao_jin_ratio*jin_bi
+youxiao_xiao_bi=youxiao_xiao_ratio*xiao_bi
+youxiao_jin_bi=youxiao_jin_bi.astype(int)
+youxiao_xiao_bi=youxiao_xiao_bi.astype(int)
+sum_youxiao_jin_bi=np.sum(youxiao_jin_bi)
+sum_youxiao_xiao_bi=np.sum(youxiao_xiao_bi)
+std_jin_bi=list(map(lambda x:x/sum_youxiao_jin_bi,list(youxiao_jin_bi)))
+std_xiao_bi=list(map(lambda x:x/sum_youxiao_xiao_bi,list(youxiao_xiao_bi)))
+per_bi=list(map(lambda x:x[0]+x[1],zip(std_jin_bi,std_xiao_bi)))
+sum_bi=np.sum(per_bi)
+std_bi=list(map(lambda x:x/sum_bi,per_bi))
+# print(std_bi)
+
+#评价标准2-销项和进项的交税比例
+jin_tax=q2_data[&#x27;进项发票税率&#x27;]
+xiao_tax=q2_data[&#x27;销项发票税率&#x27;]
+sum_tax=np.sum(list(jin_tax+xiao_tax))
+std_tax=list(map(lambda x:x/sum_tax,list(jin_tax+xiao_tax)))
+# print(std_tax)
+
+#评价标准3-有效发票比例
+sum_youxiao_ratio=np.sum(list(youxiao_jin_ratio+youxiao_xiao_ratio))
+std_youxiao_ratio=list(map(lambda x:x/sum_youxiao_ratio,youxiao_jin_ratio+youxiao_xiao_ratio))
+# print(std_youxiao_ratio)
+
+#评价标准4-销项发票中金额和进项发票总价税
+xiao_money=q2_data[&#x27;销项发票金额&#x27;]
+jin_money=q2_data[&#x27;进项发票价税合计&#x27;]
+sum_xiao_m=np.sum(xiao_money)
+# print(sum_xiao_m)
+sum_jin_m=np.sum(jin_money)
+std_jin_m=list(map(lambda x:x/sum_jin_m,list(jin_money)))
+std_xiao_m=list(map(lambda x:x/sum_xiao_m,list(xiao_money)))
+per_m=list(map(lambda x:x[0]+x[1],zip(std_jin_m,std_xiao_m)))
+sum_m=np.sum(per_m)
+std_m=list(map(lambda x:x/sum_m,per_m))
+# print(std_bi)
+
+# #评价标准5-总金额-总价税=总盈利
+yingli=xiao_money-jin_money
+sum_yingli=np.sum(yingli)
+std_yingli=list(map(lambda x:x/sum_yingli,list(yingli)))
+# print(std_yingli)
+
+#总盈利有负值，如果5个评价标准算出的权重为负就不予借贷
+&#x27;&#x27;&#x27;
+AHP
+&#x27;&#x27;&#x27;
+#判断矩阵1
+panduanjuzheng_1=np.matrix([[1,1/2,1/3,1/4,1/4],[2,1,1/2,1/3,1/3]\
+,[3,2,1,1/2,1/2],[4,3,2,1,1],[4,3,2,1,1]])
+panduanjuzheng_1=panduanjuzheng_1.T
+
+w=np.linalg.eig(panduanjuzheng_1)   #np.linalg.eig(matri)返回特征值和特征向量
+tzz=np.max(w[0])   #最大特征值
+t=np.argwhere(w[0]==tzz) #寻找最大特征值所在的行和列
+tzx=w[1][::-1,t[0]]    #最大特征值对应的特征向量
+w1=tzx/sum(tzx)
+print(w1) #权重1
+#一致性检验(本来就是一致矩阵，必然通过）
+RILIST=[0,0,0.58,0.9,1.12,1.24,1.32,1.41,1.45,1.49,1.52,1.54,1.56,1.58,1.59]
+n=panduanjuzheng_1.shape[0]
+RI=RILIST[n]
+CI=(tzz-n)/(n-1)
+CR=CI/RI
+# print(CR)
+print(&quot;通过一致性检验&quot;) if CR&lt;0.1 else print(&quot;没有通过一致性检验&quot;)
+
+#判断矩阵2
+panduanjuzheng_2=np.array([std_bi,std_tax,std_youxiao_ratio,std_m\
+,std_yingli])
+# print(panduanjuzheng_2.size)
+w2=w1.T*panduanjuzheng_2
+# print(w2.size)
+# print(w2)
+# print(np.sum(w2))
+
+&#x27;&#x27;&#x27;
+计算分配值
+&#x27;&#x27;&#x27;
+sum_fund=100000000 #可分配金额，一亿元
+etp_list=list(q2_data[&#x27;企业代号&#x27;]) #企业代号
+
+#预处理w2
+w2=w2.tolist()
+w2=w2[0]
+w2=list(map(lambda x:float(x.real),w2)) #由j为0的复数转化为浮点数
+# print(w2)
+#去除权重为负的项
+w_fu_etp_i=[]
+for i in range(len(w2)):
+  if w2[i]&lt;=0:
+    w2[i]=0
+    w_fu_etp_i.append(i)
+
+#重新标准化权重
+sum_w2=np.sum(w2)
+w2=list(map(lambda x:x/sum_w2,w2))
+print(w2)
+
+#第一次计算每家企业可以借的值
+etp_can_load=list(map(lambda x:x*sum_fund,w2))
+# print(etp_can_load)
+pop_etp=[]; # 第一次计算后可借小于十万的企业
+full_etp=[]; #计算后可借超一百万的企业
+while True:
+  pop_money=0 #每次计算后重新分配的钱
+  re_w2=[0 for i in range(len(etp_list))] #借贷资金在10万到100万内的可以重新分配的权重
+  for i in range(len(etp_list)):
+    if 0&lt;etp_can_load[i]&lt;100000:
+      print(i)
+      pop_etp.append(etp_list[i])
+      pop_money=pop_money+etp_can_load[i]
+      etp_can_load[i]=0
+      w2[i]=0
+      re_w2[i]=0
+    if etp_can_load[i]&gt;1000000:
+      pop_money=pop_money+etp_can_load[i]-1000000
+      full_etp.append(etp_list[i])
+      etp_can_load[i]=1000000
+      re_w2[i]=0
+    else:
+      re_w2[i]=w2[i]
+  if pop_money==0:
+    break
+  sum_re_w2=np.sum(re_w2)
+  print(sum_re_w2)
+  re_w2=list(map(lambda x:x/sum_re_w2,re_w2)) #重新标准化
+  print(re_w2)
+  for i in range(len(re_w2)):
+    if re_w2[i]&gt;0:
+      etp_can_load[i]=etp_can_load[i]+re_w2[i]*pop_money
+      
+
+print(pop_money)
+print(full_etp)
+print(pop_etp)
+
+load_dtf=q2_data[&#x27;企业代号&#x27;]
+etp_can_load_column=pd.DataFrame({&#x27;可以贷款金额&#x27;:etp_can_load})
+# print(etp_can_load_column)
+load_dtf=pd.concat([load_dtf,etp_can_load_column],axis=1)
+print(load_dtf)
+load_dtf.to_csv(r&#x27;C:\Users\HP\Desktop\20C\q2AssignMoney.csv&#x27;)
+</code></pre></details>
+<h3 id="code-q3-data-prepro">q3_data_prepro.py</h3>
+<details class="archive-code"><summary>展开 q3_data_prepro.py 原始代码（20 行）</summary><pre tabindex="0" aria-label="Python 原始代码，可横向滚动"><code class="language-python">&#x27;&#x27;&#x27;
+q3_data_prepro.py --数据预处理
+&#x27;&#x27;&#x27;
+import pandas as pd
+import numpy as np
+
+# 支持中文
+pd.set_option(&#x27;display.unicode.ambiguous_as_wide&#x27;,True)
+pd.set_option(&#x27;display.unicode.east_asian_width&#x27;,True)
+
+q3_dtf=pd.read_excel(r&quot;C:\Users\HP\Desktop\20国赛真题\C\附件3：银行贷款年利率与客户流失率关系的统计数据.xlsx&quot;,\
+sheet_name=&quot;Sheet1&quot;, usecols=&quot;A:D&quot;,dtype=None, skiprows=None, nrows=None, \
+ na_filter=True, verbose=False, parse_dates=False, date_parser=None, \
+ comment=None, skipfooter=0,convert_float=None, mangle_dupe_cols=True);
+
+nianlilv_dtf=q3_dtf.drop([0])
+nianlilv_dtf.columns= [&quot;贷款年利率&quot;,&quot;信誉评级A客户流失率&quot;,\
+&quot;信誉评级B客户流失率&quot;,&quot;信誉评级C客户流失率&quot;]
+nianlilv_dtf.to_csv(r&#x27;C:\Users\HP\Desktop\20C\q3nianlilv.csv&#x27;)
+</code></pre></details>
+<h3 id="code-q3-AHP">q3_AHP.py</h3>
+<details class="archive-code"><summary>展开 q3_AHP.py 原始代码（385 行）</summary><pre tabindex="0" aria-label="Python 原始代码，可横向滚动"><code class="language-python">&quot;&quot;&quot;
+q3_AHP.py -- data+AHP
+&quot;&quot;&quot;
+import jieba #分词辅助
+import pandas as pd
+import numpy as np
+
+# 支持中文
+pd.set_option(&#x27;display.unicode.ambiguous_as_wide&#x27;,True)
+pd.set_option(&#x27;display.unicode.east_asian_width&#x27;,True)
+
+&#x27;&#x27;&#x27;
+数据准备 --step1
+&#x27;&#x27;&#x27;
+q2_data1=pd.read_csv(r&#x27;C:\Users\HP\Desktop\20C\q2data1.csv&#x27;)
+q2_data2=pd.read_csv(r&#x27;C:\Users\HP\Desktop\20C\q2AssignMoney.csv&#x27;)
+nianlilv_dtf=pd.read_csv(r&#x27;C:\Users\HP\Desktop\20C\q3nianlilv.csv&#x27;)
+
+name_dtf=q2_data1[[&#x27;企业代号&#x27;,&#x27;企业名称&#x27;]]
+name_list=list(name_dtf[&#x27;企业名称&#x27;])
+
+#判断规模时用keyword
+guimo_keyword_1=&#x27;公司&#x27;
+guimo_keyword_2=&#x27;厂,所&#x27;
+guimo_keyword_3=&#x27;发展中心,站,部,合作社,合伙）,场&#x27;
+guimo_keyword_4=&#x27;个体经营,房,店&#x27;
+
+#判断种类不需要的keyword
+excludes={&#x27;公司&#x27;,&#x27;分公司&#x27;,&#x27;厂&#x27;,&#x27;站&#x27;,&#x27;部&#x27;,&#x27;合作社&#x27;,&#x27;有限公司&#x27;,&#x27;*&#x27;,&#x27; &#x27;,&#x27;有限责任&#x27;}
+#判断规模和种类需要的变量
+etp_guimo_scores=[0 for i in range(len(name_list))]
+etp_type=list()
+etp_type_times=[0 for i in range(len(name_list))]
+# etp_type_scores=list()
+counts={} #统计重复的词组
+
+#数据“好”等级判断
+can_load_money_list=(q2_data2[&#x27;可以贷款金额&#x27;])
+etp_data_scores=[0 for i in range(len(name_list))]
+etp_B_C_sum=0
+etp_B_C_money_list=[0 for i in range(len(name_list))]
+
+#存储信誉评级
+A_name_list=[]
+B_name_list=[]
+C_name_list=[]
+D_name_list=[]
+#存储对应编号
+D_i=[]# 去除D评级
+A_i=[]
+B_i=[]
+C_i=[]
+#存储最终增加信誉标准权重
+E_dtf=name_dtf
+
+&quot;&quot;&quot;
+判断规模 --step2
+&quot;&quot;&quot;
+for i in range(len(name_list)):
+  for keyword2 in guimo_keyword_2:
+    if name_list[i].endswith(&#x27;分公司&#x27;) or name_list[i].endswith(keyword2): 
+      etp_guimo_scores[i]=0.75
+  if etp_guimo_scores[i]==0:
+    for keyword1 in guimo_keyword_1:
+      if name_list[i].endswith(keyword1):
+        etp_guimo_scores[i]=1
+  if etp_guimo_scores[i]==0:
+    for keyword3 in guimo_keyword_3:
+      if name_list[i].endswith(keyword3):
+        etp_guimo_scores[i]=0.5
+  if etp_guimo_scores[i]==0:
+    for keyword4 in guimo_keyword_4:
+      if name_list[i].startswith(keyword4) or \
+      name_list[i].endswith(keyword4): 
+        etp_guimo_scores[i]=0.25
+  if etp_guimo_scores[i]==0:
+    print(&#x27;error&#x27;)
+    print(name_dtf[&#x27;企业名称&#x27;][i])
+
+etp_guimo_scores=list(map(lambda x:x/np.sum(etp_guimo_scores),etp_guimo_scores))
+
+&quot;&quot;&quot;
+判断种类 --step3
+#step①：jieba分词
+&quot;&quot;&quot;
+for i in range(len(name_list)):
+  words=jieba.cut(name_list[i],cut_all=False)
+  for word in words:
+    if (word.startswith(&#x27;E&#x27;))==False:
+      counts[word]=counts.get(word,0)+1
+for word in excludes:
+  del counts[word]
+items=list(counts.items())
+items.sort(key=lambda x:x[1],reverse=True)
+print(items)
+
+
+&#x27;&#x27;&#x27;
+step②--对分词的结果进行筛选
+1.个体经营 56
+2.科技+信息技术+信息安全+网络技术 27
+3.建筑+建设+路桥 39
+4.装饰 12
+5.劳务 14
+6.食品+大闸蟹+魔芋+猕猴桃 6
+7.药+医疗 7
+8.物流+运 12
+9.汽车+轮胎 4
+10.文化 10
+11.酒店 2
+12.管理 6
+13.钢+材 16
+14.电 13
+15.机械 8
+16.五金 1
+17.贸 21
+18.营销策划+广告+电子商务 10
+19.教育 1
+20.纺织品 1
+21.塑料+塑胶 2
+22.园林+园艺 4
+23.环境+环保 4
+24.遮阳 1
+25.纸业+印刷厂 2
+26.卫浴 1
+27.厨房用品 1
+28.门窗安装 1
+29.设备安装 1
+30.成焊 1
+31.事务所 3
+32.工程检测 1
+33.天然气 1
+34.投资发展 1
+35.图书发行 1
+36.影城 1
+37.空调 1
+&#x27;&#x27;&#x27;
+etp_type=[&#x27;个体经营&#x27;,&#x27;科技+信息技术+信息安全+网络技术&#x27;,&#x27;建筑+建设+路桥&#x27;,&#x27;装饰&#x27;,&#x27;劳务&#x27;,\
+&#x27;食品+大闸蟹+魔芋+猕猴桃&#x27;,&#x27;药+医疗&#x27;,&#x27;物流+运&#x27;,&#x27;汽车+轮胎&#x27;,&#x27;文化&#x27;,&#x27;酒店&#x27;,&#x27;管理&#x27;,&#x27;钢+材&#x27;,\
+&#x27;电&#x27;,&#x27;机械&#x27;,&#x27;五金&#x27;,&#x27;贸&#x27;,&#x27;营销策划+广告+电子商务&#x27;,&#x27;教育&#x27;,&#x27;纺织品&#x27;,&#x27;塑&#x27;,&#x27;园&#x27;,&#x27;环&#x27;,\
+&#x27;遮阳&#x27;,&#x27;纸业+印刷厂&#x27;,&#x27;卫浴&#x27;,&#x27;厨房用品&#x27;,&#x27;门窗安装&#x27;,&#x27;设备安装&#x27;,&#x27;成焊&#x27;,&#x27;事务所&#x27;,\
+&#x27;工程检测&#x27;,&#x27;天然气&#x27;,&#x27;投资发展&#x27;,&#x27;图书发行&#x27;,&#x27;影城&#x27;,&#x27;空调&#x27;]
+for i in range(len(name_list)):
+  if any(type_ in name_list[i] and type_ for type_ in etp_type[0]):
+    if etp_type_times[i]&lt;56:
+      etp_type_times[i]=56
+  if any(type_ in name_list[i] and type_ for type_ in etp_type[1].split(&#x27;+&#x27;)):
+    if etp_type_times[i]&lt;27:
+      etp_type_times[i]=27
+  if any(type_ in name_list[i] and type_ for type_ in etp_type[2].split(&#x27;+&#x27;)):
+    if etp_type_times[i]&lt;39:
+      etp_type_times[i]=39
+  if any(type_ in name_list[i] and type_ for type_ in etp_type[3]):
+    if etp_type_times[i]&lt;12:
+      etp_type_times[i]=2
+  if any(type_ in name_list[i] and type_ for type_ in etp_type[4]):
+    if etp_type_times[i]&lt;14:
+      etp_type_times[i]=14
+  if any(type_ in name_list[i] and type_ for type_ in etp_type[5].split(&#x27;+&#x27;)):
+    if etp_type_times[i]&lt;6:
+      etp_type_times[i]=6
+  if any(type_ in name_list[i] and type_ for type_ in etp_type[6].split(&#x27;+&#x27;)):
+    if etp_type_times[i]&lt;7:
+      etp_type_times[i]=7
+  if any(type_ in name_list[i] and type_ for type_ in etp_type[7].split(&#x27;+&#x27;)):
+    if etp_type_times[i]&lt;12:
+      etp_type_times[i]=12
+  if any(type_ in name_list[i] and type_ for type_ in etp_type[8].split(&#x27;+&#x27;)):
+    if etp_type_times[i]&lt;4:
+      etp_type_times[i]=4
+  if any(type_ in name_list[i] and type_ for type_ in etp_type[9]):
+    if etp_type_times[i]&lt;10:
+      etp_type_times[i]=10
+  if any(type_ in name_list[i] and type_ for type_ in etp_type[10]):
+    if etp_type_times[i]&lt;2:
+      etp_type_times[i]=2
+  if any(type_ in name_list[i] and type_ for type_ in etp_type[11]):
+    if etp_type_times[i]&lt;6:
+      etp_type_times[i]=6
+  if any(type_ in name_list[i] and type_ for type_ in etp_type[12].split(&#x27;+&#x27;)):
+    if etp_type_times[i]&lt;16:
+      etp_type_times[i]=16
+  if any(type_ in name_list[i] and type_ for type_ in etp_type[13]):
+    if etp_type_times[i]&lt;13:
+      etp_type_times[i]=13
+  if any(type_ in name_list[i] and type_ for type_ in etp_type[14]):
+    if etp_type_times[i]&lt;8:
+      etp_type_times[i]=8
+  if any(type_ in name_list[i] and type_ for type_ in etp_type[15]):
+    if etp_type_times[i]&lt;1:
+      etp_type_times[i]=1
+  if any(type_ in name_list[i] and type_ for type_ in etp_type[16]):
+    if etp_type_times[i]&lt;21:
+      etp_type_times[i]=21
+  if any(type_ in name_list[i] and type_ for type_ in etp_type[17].split(&#x27;+&#x27;)):
+    if etp_type_times[i]&lt;10:
+      etp_type_times[i]=10
+  if any(type_ in name_list[i] and type_ for type_ in etp_type[18]):
+    if etp_type_times[i]&lt;1:
+      etp_type_times[i]=1
+  if any(type_ in name_list[i] and type_ for type_ in etp_type[19]):
+    if etp_type_times[i]&lt;1:
+      etp_type_times[i]=1
+  if any(type_ in name_list[i] and type_ for type_ in etp_type[20].split(&#x27;+&#x27;)):
+    if etp_type_times[i]&lt;2:
+      etp_type_times[i]=2
+  if any(type_ in name_list[i] and type_ for type_ in etp_type[21].split(&#x27;+&#x27;)):
+    if etp_type_times[i]&lt;4:
+      etp_type_times[i]=4
+  if any(type_ in name_list[i] and type_ for type_ in etp_type[22].split(&#x27;+&#x27;)):
+    if etp_type_times[i]&lt;4:
+      etp_type_times[i]=4
+  if any(type_ in name_list[i] and type_ for type_ in etp_type[23]):
+    if etp_type_times[i]&lt;1:
+      etp_type_times[i]=1
+  if any(type_ in name_list[i] and type_ for type_ in etp_type[24].split(&#x27;+&#x27;)):
+    if etp_type_times[i]&lt;2:
+      etp_type_times[i]=2
+  if any(type_ in name_list[i] and type_ for type_ in etp_type[25]):
+    if etp_type_times[i]&lt;1:
+      etp_type_times[i]=1
+  if any(type_ in name_list[i] and type_ for type_ in etp_type[26]):
+    if etp_type_times[i]&lt;1:
+      etp_type_times[i]=1
+  if any(type_ in name_list[i] and type_ for type_ in etp_type[27]):
+    if etp_type_times[i]&lt;1:
+      etp_type_times[i]=1
+  if any(type_ in name_list[i] and type_ for type_ in etp_type[28]):
+    if etp_type_times[i]&lt;1:
+      etp_type_times[i]=1
+  if any(type_ in name_list[i] and type_ for type_ in etp_type[29]):
+    if etp_type_times[i]&lt;1:
+      etp_type_times[i]=1
+  if any(type_ in name_list[i] and type_ for type_ in etp_type[30]):
+    if etp_type_times[i]&lt;3:
+      etp_type_times[i]=3
+  if any(type_ in name_list[i] and type_ for type_ in etp_type[31]):
+    if etp_type_times[i]&lt;1:
+      etp_type_times[i]=1
+  if any(type_ in name_list[i] and type_ for type_ in etp_type[32]):
+    if etp_type_times[i]&lt;1:
+      etp_type_times[i]=1
+  if any(type_ in name_list[i] and type_ for type_ in etp_type[33]):
+    if etp_type_times[i]&lt;1:
+      etp_type_times[i]=1
+  if any(type_ in name_list[i] and type_ for type_ in etp_type[34]):
+    if etp_type_times[i]&lt;1:
+      etp_type_times[i]=1
+  if any(type_ in name_list[i] and type_ for type_ in etp_type[35]):
+    if etp_type_times[i]&lt;1:
+      etp_type_times[i]=1
+  if any(type_ in name_list[i] and type_ for type_ in etp_type[36]):
+    if etp_type_times[i]&lt;1:
+      etp_type_times[i]=1
+  if etp_type_times[i]==0:
+    print(&quot;没统计到：&quot;)
+    print(name_list[i])
+    
+#标准化
+etp_type_stores=list(map(lambda x:x/np.sum(etp_type_times),etp_type_times))
+
+&quot;&quot;&quot;
+计算抗突发事件权重 --step3
+&quot;&quot;&quot;
+kang_panduan=np.array([etp_type_stores,etp_guimo_scores])
+S=np.array([0.6,0.4])
+S=np.matmul(S,kang_panduan)
+S=list(map(lambda x:x/np.sum(S),S))
+
+&#x27;&#x27;&#x27;
+计算与存储数据得分 --step4
+&#x27;&#x27;&#x27;
+for i in range(len(name_list)):
+  if can_load_money_list[i]==1000000:
+    etp_data_scores[i]=0.75
+    A_name_list.append(name_list[i])
+    A_i.append(i)
+  elif can_load_money_list[i]!=0:
+    etp_B_C_money_list[i]=can_load_money_list[i]
+    etp_data_scores[i]=0.7
+    etp_B_C_sum=etp_B_C_sum+1
+  else:
+    D_name_list.append(name_list[i])
+    D_i.append(i)
+# print(etp_B_C_sum)
+for i in range(etp_B_C_sum):
+  if (i+1) &gt;=int(etp_B_C_sum/3):
+    break
+  temp_feifu_list=[x for x in etp_B_C_money_list if x&gt;0]
+  temp_i=etp_B_C_money_list.index(min(temp_feifu_list))
+  etp_data_scores[temp_i]=0.25
+  etp_B_C_money_list[temp_i]=1000000
+  B_name_list.append(name_list[temp_i])
+  B_i.append(temp_i)
+  # print(temp_i)
+for i in range(len(name_list)):
+  if etp_data_scores[i]==0.7:
+    etp_data_scores[i]=0.5
+    C_name_list.append(name_list[i])
+    C_i.append(i)
+# print(etp_data_scores)
+etp_data_scores=list(map(lambda x:x/np.sum(etp_data_scores),etp_data_scores))
+# print(etp_data_scores)
+
+E=0.7*np.array(etp_data_scores)+0.3*np.array(S)
+print(E)
+
+#去除信誉评级为D的企业的权重
+for i in D_i:
+  E[i]=0
+E=list(map(lambda x:x/np.sum(E),E)) 
+
+print(A_name_list)
+print(B_name_list)
+print(C_name_list)
+print(D_name_list)
+
+E_dtf=pd.concat([E_dtf,pd.DataFrame({&#x27;经过信贷调整策略后权重&#x27;:E})],axis=1)
+E_dtf.to_csv(r&#x27;C:\Users\HP\Desktop\20C\q3tiaozhenghouquanzhong.csv&#x27;)
+
+&#x27;&#x27;&#x27;
+存储信誉等级--step5
+&#x27;&#x27;&#x27;
+
+xinyu_score_dic={&#x27;A_name&#x27;:[],&#x27;A_name_E&#x27;:[],&#x27;B_name&#x27;:[],&#x27;B_name_E&#x27;:[],\
+&#x27;C_name&#x27;:[],&#x27;C_name_E&#x27;:[],&#x27;D_name&#x27;:[],&#x27;D_name_E&#x27;:[]}
+max_len=max([len(A_name_list),len(B_name_list),len(C_name_list),len(D_name_list)])
+print(max_len)
+for i in range(max_len):
+  if i&lt;len(A_name_list):
+    xinyu_score_dic[&#x27;A_name&#x27;].append(A_name_list[i])
+    xinyu_score_dic[&#x27;A_name_E&#x27;].append(E[A_i[i]])
+  else:
+    xinyu_score_dic[&#x27;A_name&#x27;].append(None)
+    xinyu_score_dic[&#x27;A_name_E&#x27;].append(None)
+  if i&lt;len(B_name_list):
+    xinyu_score_dic[&#x27;B_name&#x27;].append(B_name_list[i])
+    xinyu_score_dic[&#x27;B_name_E&#x27;].append(E[B_i[i]])
+  else:
+    xinyu_score_dic[&#x27;B_name&#x27;].append(None)
+    xinyu_score_dic[&#x27;B_name_E&#x27;].append(None)
+  if i&lt;len(C_name_list):
+    xinyu_score_dic[&#x27;C_name&#x27;].append(C_name_list[i])
+    xinyu_score_dic[&#x27;C_name_E&#x27;].append(E[C_i[i]])
+  else:
+    xinyu_score_dic[&#x27;C_name&#x27;].append(None)
+    xinyu_score_dic[&#x27;C_name_E&#x27;].append(None)
+  if i&lt;len(D_name_list):
+    xinyu_score_dic[&#x27;D_name&#x27;].append(D_name_list[i])
+    xinyu_score_dic[&#x27;D_name_E&#x27;].append(E[D_i[i]])
+  else:
+    xinyu_score_dic[&#x27;D_name&#x27;].append(None)
+    xinyu_score_dic[&#x27;D_name_E&#x27;].append(None)
+
+xinyu_score_dtf=pd.DataFrame(xinyu_score_dic)
+xinyu_score_dtf.to_csv(r&#x27;C:\Users\HP\Desktop\20C\q3xinyuscore.csv&#x27;)
+
+&quot;&quot;&quot;
+计算并存储最大年利率的分配情况 -- step6
+&quot;&quot;&quot;
+Sum_touzi=100000000
+now_return=0
+Max_return=0
+max_return_nll=0
+init_A_num=len(A_name_list)
+init_B_num=len(B_name_list)
+init_C_num=len(C_name_list)
+lsl_A_list=list(nianlilv_dtf[&#x27;信誉评级A客户流失率&#x27;])
+lsl_B_list=list(nianlilv_dtf[&#x27;信誉评级A客户流失率&#x27;])
+lsl_C_list=list(nianlilv_dtf[&#x27;信誉评级A客户流失率&#x27;])
+
+i=0
+for nll in nianlilv_dtf[&#x27;贷款年利率&#x27;]:
+  now_return=nll*Sum_touzi*((np.sum(xinyu_score_dtf[&#x27;A_name_E&#x27;])\
+  *(1-lsl_A_list[i]))+(np.sum(xinyu_score_dtf[&#x27;B_name_E&#x27;])\
+  *(1-lsl_B_list[i]))+(np.sum(xinyu_score_dtf[&#x27;C_name_E&#x27;])\
+  *(1-lsl_C_list[i])))
+  if now_return&gt;Max_return:
+    Max_return=now_return
+    max_return_nll=nll
+  i=i+1
+  
+print(max_return_nll)
+print(Max_return)
+</code></pre></details>
+        </div>
+      </article>
+    </div>
+    <p class="back-link"><a href="handcrafted-code-archive.html">返回80%-100%古法编程存档</a></p>
+  </main>
+  <footer>HPC2H2</footer>
+</body>
+</html>

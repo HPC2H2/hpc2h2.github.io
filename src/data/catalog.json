@@ -90,6 +90,11 @@
         {
           "label": "系统与工具",
           "href": "systems-tools.html"
+        },
+        {
+          "label": "80%-100%古法编程存档",
+          "href": "handcrafted-code-archive.html",
+          "description": "收录以手工编写为主的旧作，保留当时的代码与思路，并注明后来发现的问题。"
         }
       ]
     },
@@ -128,6 +133,24 @@
     }
   ],
   "posts": [
+    {
+      "href": "mathbuddy-gui-archive.html",
+      "title": "MathBuddyGUI：MATLAB多功能计算器，2060行代码（更新，附详细README.md文档）",
+      "summary": "MATLAB 课程设计旧作：保留知乎项目介绍、交互与程序架构说明、7 张配图及完整源码，并注明约 9.7% 的原始代码由 AI 辅助生成。",
+      "section": "collection-3",
+      "category": "handcrafted-code-archive.html",
+      "date": "2023-12-04T11:47:34+08:00",
+      "dateLabel": "2023-12-04 11:47:34"
+    },
+    {
+      "href": "cumcm-2020-c-python-archive.html",
+      "title": "数学建模 || 记20国赛C模拟赛（上一篇文章是20国赛B）",
+      "summary": "2022 年的数学建模模拟赛旧作：记录 AHP 信贷分配、数据预处理和 Python 实现，保留原代码，并补记 2026.11.14 发现的流失率取列 bug。",
+      "section": "collection-3",
+      "category": "handcrafted-code-archive.html",
+      "date": "2022-08-17T20:40:08+08:00",
+      "dateLabel": "2022-08-17 20:40:08"
+    },
     {
       "href": "lanqiao-gcd-lcm-notes.html",
       "title": "蓝桥杯数论总结：最大公约数和最小公倍数",
