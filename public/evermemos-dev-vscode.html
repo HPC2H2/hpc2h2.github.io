@@ -1,0 +1,187 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="我的第一个开源 VS Code 插件：将 EverMemOS 记忆服务接入编辑器，记录参赛经历，并附中英文功能、安装及使用说明。">
+  <title>我的第一个VSCode玩具级插件：evermemos-dev-vscode（已开源） · HPC2H2</title>
+  <link rel="stylesheet" href="vendor/prism/prism.css">
+  <link rel="stylesheet" href="style.css?v=20261105-refined-ice">
+  <script src="site-data.js?v=20261105-refined-ice" defer></script>
+  <script src="site.js?v=20261105-refined-ice" defer></script>
+  <script src="vendor/prism/prism.js?v=1.30.0-languages" defer></script>
+  <script src="vendor/prism/prism-bash.js?v=1.30.0" defer></script>
+</head>
+<body>
+  <header><div class="masthead"><a class="site-name" href="index.html">HPC2H2</a><span class="site-description">技术博客</span></div><nav aria-label="合集导航" data-site-nav></nav></header>
+  <p class="breadcrumb"><a href="index.html">首页</a> &gt; <a href="collection-3.html">程序设计</a> &gt; <a href="systems-tools.html">系统与工具</a> &gt; 我的第一个VSCode玩具级插件：evermemos-dev-vscode（已开源）</p>
+  <main class="thread">
+    <div class="thread-heading"><h1>我的第一个VSCode玩具级插件：evermemos-dev-vscode（已开源）</h1><a href="systems-tools.html">返回列表</a></div>
+    <div class="post">
+      <aside class="post-author" aria-label="作者"><strong>HPC2H2</strong><span>作者</span></aside>
+      <article class="post-body imported-note" aria-label="我的第一个VSCode玩具级插件：evermemos-dev-vscode（已开源）">
+        <p class="publish-date">发布时间：<time datetime="2026-05-16T22:01+08:00">2026-05-16 22:01</time> · <a href="https://mp.weixin.qq.com/s/5rY061LG7ZElXevHC81PLg" target="_blank" rel="noopener noreferrer">微信公众号原文</a></p>
+        <p class="publish-date">原载于微信公众号「电石气」，作者：快乐的乙炔（HPC2H2）。</p>
+        <details class="article-toc"><summary>章节目录</summary><ul><li><a href="#post-section-0">EverMemOS VS Code 插件（云端版）</a><ul><li><a href="#post-section-1">本版亮点（用户功能）</a></li><li><a href="#post-section-2">功能速览</a></li><li><a href="#post-section-3">安装与运行</a></li><li><a href="#post-section-4">配置 API Key</a></li><li><a href="#post-section-5">侧边栏使用（推荐路径）</a></li><li><a href="#post-section-6">命令面板（Command Palette）</a></li><li><a href="#post-section-7">Memory → Reasoning → Action（预览实现）</a></li><li><a href="#post-section-8">场景化 Demo（Quality &amp; Execution）</a></li><li><a href="#post-section-9">配置项</a></li><li><a href="#post-section-10">用户反馈（示例）</a></li><li><a href="#post-section-11">测试</a></li><li><a href="#post-section-12">故障排查</a></li><li><a href="#post-section-13">参考</a></li></ul></li><li><a href="#post-section-14">EverMemOS VS Code Extension (Cloud)</a><ul><li><a href="#post-section-15">Highlights (user-friendly)</a></li><li><a href="#post-section-16">Features</a></li><li><a href="#post-section-17">Install &amp; Run</a></li><li><a href="#post-section-18">Configure API Key</a></li><li><a href="#post-section-19">Sidebar Flow (recommended)</a></li><li><a href="#post-section-20">Commands (Command Palette)</a></li><li><a href="#post-section-21">Memory → Reasoning → Action (preview)</a></li><li><a href="#post-section-22">Scenario demo (Quality &amp; Execution)</a></li><li><a href="#post-section-23">Settings</a></li><li><a href="#post-section-24">User feedback (sample)</a></li><li><a href="#post-section-25">Tests</a></li><li><a href="#post-section-26">Troubleshooting</a></li><li><a href="#post-section-27">References</a></li></ul></li></ul></details>
+        <div class="note-content">
+<p>今年过年的时候参加了个软件黑客松比赛，主题是EverMemOS（一个给大模型用的记忆操作系统）的应用。有三个赛道，Agent、插件、OS架构，由于我想做VS Code插件很久了，就选择了插件赛道。</p>
+<figure><a class="imported-image-link" href="images/evermemos-dev-vscode/image-01.webp" target="_blank" rel="noopener noreferrer" aria-label="查看Memory Genesis Competition 2026 比赛页面原图"><img src="images/evermemos-dev-vscode/image-01.webp" alt="Memory Genesis Competition 2026 比赛页面" width="1080" height="370" loading="lazy" decoding="async"></a></figure>
+<p>别的选手写的插件，都是把EverMemOS给LLM用，让它自动地完成记忆的保存、调用、删除。而我把EverMemOS给人用，人手动地存记忆、删记忆调用记忆、查询记忆和浏览记忆，算是另辟蹊径了吧。最后运气不错拿了Finalist（$1000)。</p>
+<figure><a class="imported-image-link" href="images/evermemos-dev-vscode/image-02.webp" target="_blank" rel="noopener noreferrer" aria-label="查看EverMemOS VS Code 插件使用界面原图"><img src="images/evermemos-dev-vscode/image-02.webp" alt="EverMemOS VS Code 插件使用界面" width="1080" height="636" loading="lazy" decoding="async"></a></figure>
+<p>仓库开源链接如下（注：简介里demo视频里演示的不是当前最新版的情况，我还加了一点功能，显示的效果会变得差一点，如介意可以自行回退之前的版本）：<a href="https://github.com/HPC2H2/evermemos-dev-vscode" target="_blank" rel="noopener noreferrer">https://github.com/HPC2H2/evermemos-dev-vscode</a></p>
+<p>仓库的Readme：</p>
+<h2 id="post-section-0">EverMemOS VS Code 插件（云端版）</h2>
+<p><a href="#post-section-14" lang="en">English version</a> | <a href="#post-section-0">中文</a></p>
+<p>将 EverMem Cloud 直接接入 VS Code：保存/搜索/概览记忆，一键侧边栏操作，命令面板亦可用。 点击以下链接可观看demo视频： <a href="https://github.com/user-attachments/assets/c81924dd-5be1-4a26-b780-a949442fd751" target="_blank" rel="noopener noreferrer">https://github.com/user-attachments/assets/c81924dd-5be1-4a26-b780-a949442fd751</a></p>
+<h3 id="post-section-1">本版亮点（用户功能）</h3>
+<ul><li>一键保存：Alt+M；无输入时自动抓取当前文件/选区，附带语言、路径、选区行、Git 分支。</li>
+<li>快速回顾：Ctrl+Shift+R（mac: Cmd+Shift+R），留空即可查看最近记忆。</li>
+<li>搜索结果卡片：语法高亮、显示分支/路径，支持一键插入代码或打开文件；无编辑器会自动新建文档。</li>
+<li>结构化 MemCell：保存时为代码/bug 记忆写入片段、路径、语言、分支元数据，检索时直接展示。</li>
+<li>侧边栏易用：测试连接、保存、搜索/回顾、概览、删除、查看日志一站式。</li>
+<li>云端兼容：官方 API 自动选择 v0/v1，健康+鉴权探针帮助判定 Key 可用。</li>
+</ul>
+<h3 id="post-section-2">功能速览</h3>
+<ul><li>侧边栏卡片式 UI：填 Key、测试连接、保存记忆、搜索/回顾、项目概览、删除记忆、日志回显。</li>
+<li>选区/整文件/自定义文本入库，支持备注；无输入时自动捕获当前文件/选区并写入 MemCell 元数据（代码/bug、路径、语言、分支）。</li>
+<li>云端自动摘要与回顾（由 EverMemOS Cloud 处理），搜索结果卡片支持语法高亮、分支标记、插入代码、打开文件。</li>
+<li>命令面板快捷：Add Memory / Quick Recap / Project Overview / Delete Memory / Open Sidebar；新增 Alt+M、Ctrl/Cmd+Shift+R 快捷键。</li>
+</ul>
+<h3 id="post-section-3">安装与运行</h3>
+<pre aria-label="命令示例，可横向滚动" tabindex="0"><code class="language-bash">npm install npm run compile</code></pre>
+<p>本地调试：在 VS Code 中按 <code>F5</code> 启动 Extension Development Host，新窗口侧边栏打开 EverMemOS。</p>
+<h3 id="post-section-4">配置 API Key</h3>
+<ol><li>GUI：设置中搜索 <code>evermem.apiKey</code>（或在侧边栏 Cloud API 卡片直接填写/保存），<code>evermem.apiBaseUrl</code> 默认 <code>https://api.evermind.ai</code>。</li>
+<li>环境变量（可选）：<code>export EVERMEM_API_KEY=&quot;&lt;你的APIKey&gt;&quot;</code> 后从同一终端启动 VS Code。 API Key 在 console.evermind.ai 获取（示例：<code> 46b7d3f9-199a-4665-ad1c-6495e1945fd7</code>）。</li>
+</ol>
+<h3 id="post-section-5">侧边栏使用（推荐路径）</h3>
+<ol><li>点「测试连接」确认联通。</li>
+<li>「保存记忆」：默认取当前选区/文件；若在表单输入文本则以表单为准，可附加备注。</li>
+<li>「搜索/快速回顾」：输入关键词（留空返回最近记忆），结果以卡片 Webview 展示，支持语法高亮、一键插入/打开文件。</li>
+<li>「项目概览」：输出当前工作区的记忆概览。</li>
+<li>「删除记忆」：按提示选择并删除。</li>
+<li>「状态/日志」：查看最近 12 条操作反馈。</li>
+</ol>
+<h3 id="post-section-6">命令面板（Command Palette）</h3>
+<ul><li>EverMemOS: Add Memory</li>
+<li>EverMemOS: Quick Recap</li>
+<li>EverMemOS: Project Overview</li>
+<li>EverMemOS: Delete Memory</li>
+<li>EverMemOS: Open Sidebar</li>
+</ul>
+<h3 id="post-section-7">Memory → Reasoning → Action（预览实现）</h3>
+<ul><li>Memory：保存时生成结构化 MemCell（代码/bug 类型、文件路径、语言、分支、代码片段），随 metadata 一起写入。</li>
+<li>Reasoning：利用云端返回的 summary 即时展示在卡片上，可直接理解“代码/bug 在做什么”。</li>
+<li>Action：卡片提供一键插入代码、打开文件跳转；无活动编辑器会自动新建文档插入。</li>
+</ul>
+<h3 id="post-section-8">场景化 Demo（Quality &amp; Execution）</h3>
+<ul><li>典型调试链路：在报错处选中堆栈 → Alt+M 保存为 Bug MemCell（自动带分支/文件）→ Ctrl/Cmd+Shift+R 搜索关键词或分支 → 读取 summary 了解原因 → 点击插入示例修复代码。</li>
+<li>高实用场景：分支关联记忆（保存时自动写入当前 git 分支，搜索卡片展示分支，便于区分环境）+ 快捷键+自动上下文抓取（零输入也能保存当前文件）。</li>
+</ul>
+<h3 id="post-section-9">配置项</h3>
+<ul><li><code>evermem.apiBaseUrl</code>：默认 <code>https://api.evermind.ai</code></li>
+<li><code>evermem.apiKey</code>：云端 API Key，支持 <code>EVERMEM_API_KEY</code></li>
+<li><code>evermem.authToken</code>：旧版自托管 Token（有 apiKey 时可留空）</li>
+</ul>
+<h3 id="post-section-10">用户反馈（示例）</h3>
+<ul><li>开发者 A：希望保存时自动带分支做筛选 —— 已实现（MemCell 记录分支）。</li>
+<li>开发者 B：没有选中文本时希望自动抓取上下文 —— 已实现（自动取当前文件/选区）。</li>
+<li>开发者 C：搜索结果想直接插入代码 —— 已实现（卡片按钮，一键插入或打开文件）。</li>
+</ul>
+<h3 id="post-section-11">测试</h3>
+<pre aria-label="命令示例，可横向滚动" tabindex="0"><code class="language-bash">npm test</code></pre>
+<p>覆盖：<code>safeTruncate</code> 截断、<code>requestWithRetry</code> 网络重试、<code>createClient</code> 去尾 <code>/api</code> 与授权头、<code>getConfig</code> 设置+环境变量读取。</p>
+<h3 id="post-section-12">故障排查</h3>
+<ul><li>401/403：Key 无效/过期，重新在 console.evermind.ai 获取。</li>
+<li>连接失败：检查网络/防火墙，确认 <code>apiBaseUrl</code> 可访问，重测连接。</li>
+<li>空结果：刚写入需排队；留空关键词可列最近记忆。</li>
+<li>删除失败/404：目标部署可能未开放删除接口，稍后重试或查云端文档。</li>
+</ul>
+<h3 id="post-section-13">参考</h3>
+<ul><li>云端文档：<a href="https://docs.evermind.ai" target="_blank" rel="noopener noreferrer">https://docs.evermind.ai</a></li>
+<li>后端源码：<a href="https://github.com/EverMind-AI/EverMemOS" target="_blank" rel="noopener noreferrer">https://github.com/EverMind-AI/EverMemOS</a></li>
+<li>官方示例：<a href="https://github.com/EverMind-AI/evermem-claude-code" target="_blank" rel="noopener noreferrer">https://github.com/EverMind-AI/evermem-claude-code</a></li>
+</ul>
+<p>遇到问题可查看侧边栏日志并反馈。祝使用顺利！</p>
+<hr>
+<h2 id="post-section-14">EverMemOS VS Code Extension (Cloud)</h2>
+<p><a href="#post-section-0">中文版本</a></p>
+<p>Bring EverMem Cloud into VS Code: save/search/overview memories from the sidebar or Command Palette. Click the link below to watch demo video: <a href="https://github.com/user-attachments/assets/c81924dd-5be1-4a26-b780-a949442fd751" target="_blank" rel="noopener noreferrer">https://github.com/user-attachments/assets/c81924dd-5be1-4a26-b780-a949442fd751</a></p>
+<h3 id="post-section-15">Highlights (user-friendly)</h3>
+<ul><li>One-touch save: Alt+M. If you leave input empty, it auto-captures the current file/selection with language, path, range, and git branch.</li>
+<li>Quick recap: Ctrl+Shift+R (Cmd+Shift+R on mac); blank query lists recent memories.</li>
+<li>Rich result cards: syntax-highlighted snippets with branch/path, buttons to insert into editor or open file; opens a new doc if no editor.</li>
+<li>Structured MemCells: code/bug cells store snippet/path/language/branch so results carry meaningful context.</li>
+<li>Sidebar convenience: test connection, save, search/recap, overview, delete, and logs in one place.</li>
+<li>Cloud compatibility: official API v0/v1 auto-preference plus health/auth probe to validate keys.</li>
+</ul>
+<h3 id="post-section-16">Features</h3>
+<ul><li>Card-style sidebar: set API, test connection, save memory, search/recap, project overview, delete, and recent logs.</li>
+<li>Save selection/whole file/custom text with optional note; when blank, auto-captures current file/selection into a structured MemCell (type, path, language, branch, snippet).</li>
+<li>Cloud-side summarization/recap handled by EverMemOS Cloud; search cards show branch, syntax-highlighted snippet, insert/open buttons.</li>
+<li>Command Palette shortcuts: Add Memory / Quick Recap / Project Overview / Delete Memory / Open Sidebar; new Alt+M, Ctrl/Cmd+Shift+R keybindings.</li>
+</ul>
+<h3 id="post-section-17">Install &amp; Run</h3>
+<pre aria-label="命令示例，可横向滚动" tabindex="0"><code class="language-bash">npm install npm run compile</code></pre>
+<p>Debug locally: press <code>F5</code> in VS Code to launch an Extension Development Host, then open the EverMemOS sidebar there.</p>
+<h3 id="post-section-18">Configure API Key</h3>
+<ol><li>GUI: search <code>evermem.apiKey</code> in Settings (or fill/save in the Cloud API card). <code>evermem.apiBaseUrl</code> defaults to <code>https://api.evermind.ai</code>.</li>
+<li>Env var (optional): <code>export EVERMEM_API_KEY=&quot;&lt;your API key&gt;&quot;</code> before launching VS Code from the same shell. Get your key from console.evermind.ai (example: <code> 46b7d3f9-199a-4665-ad1c-6495e1945fd7</code>).</li>
+</ol>
+<h3 id="post-section-19">Sidebar Flow (recommended)</h3>
+<ol><li>Click <strong>Test Connection</strong>.</li>
+<li><strong>Save Memory</strong>: uses current selection/file by default; text entered in the form overrides it; note is optional.</li>
+<li><strong>Search / Quick Recap</strong>: enter keywords (blank returns recent memories); results open in a card-style webview with syntax highlighting and insert/open buttons.</li>
+<li><strong>Project Overview</strong>: get workspace-level summary.</li>
+<li><strong>Delete Memory</strong>: follow prompts to remove entries.</li>
+<li><strong>Status / Logs</strong>: last 12 actions.</li>
+</ol>
+<h3 id="post-section-20">Commands (Command Palette)</h3>
+<ul><li>EverMemOS: Add Memory</li>
+<li>EverMemOS: Quick Recap</li>
+<li>EverMemOS: Project Overview</li>
+<li>EverMemOS: Delete Memory</li>
+<li>EverMemOS: Open Sidebar</li>
+</ul>
+<h3 id="post-section-21">Memory → Reasoning → Action (preview)</h3>
+<ul><li>Memory: structured MemCells (code/bug) with snippet, path, language, branch are stored in metadata when saving.</li>
+<li>Reasoning: surface cloud-provided summaries directly on cards so you can see “what this code/bug does” at a glance.</li>
+<li>Action: cards ship “Insert to editor” and “Open file” buttons; if no editor is active, a new doc is opened and populated automatically.</li>
+</ul>
+<h3 id="post-section-22">Scenario demo (Quality &amp; Execution)</h3>
+<ul><li>Debug flow: select the stack trace at failure → Alt+M to save as a Bug MemCell (auto branch/path) → Ctrl/Cmd+Shift+R to search by keyword/branch → read the summary → click to insert a suggested fix.</li>
+<li>High-practical case: branch-aware memories (branch captured on save, shown on cards) + shortcuts + auto context capture to reduce clicks.</li>
+</ul>
+<h3 id="post-section-23">Settings</h3>
+<ul><li><code>evermem.apiBaseUrl</code>: default <code>https://api.evermind.ai</code></li>
+<li><code>evermem.apiKey</code>: cloud API key, supports <code>EVERMEM_API_KEY</code></li>
+<li><code>evermem.authToken</code>: legacy self-hosted token (leave empty if apiKey is set)</li>
+</ul>
+<h3 id="post-section-24">User feedback (sample)</h3>
+<ul><li>Dev A: “Need branch-aware filtering.” — Implemented (MemCell records branch).</li>
+<li>Dev B: “Auto-capture when nothing is selected.” — Implemented (current file/selection auto-saved).</li>
+<li>Dev C: “Want direct code insertion from results.” — Implemented (card buttons insert/open).</li>
+</ul>
+<h3 id="post-section-25">Tests</h3>
+<pre aria-label="命令示例，可横向滚动" tabindex="0"><code class="language-bash">npm test</code></pre>
+<p>Covers: <code>safeTruncate</code>, <code>requestWithRetry</code> (network retry), <code>createClient</code> (trim <code>/api</code> + auth header), <code>getConfig</code> (settings + env).</p>
+<h3 id="post-section-26">Troubleshooting</h3>
+<ul><li>401/403: key invalid/expired; fetch a new one from console.evermind.ai.</li>
+<li>Cannot connect: network/firewall or wrong <code>apiBaseUrl</code>; retest connection.</li>
+<li>Empty results: recent writes may be pending; try blank keyword to list recent memories.</li>
+<li>Delete fails/404: target deployment may not expose delete; retry later or check cloud docs.</li>
+</ul>
+<h3 id="post-section-27">References</h3>
+<ul><li>Cloud docs: <a href="https://docs.evermind.ai" target="_blank" rel="noopener noreferrer">https://docs.evermind.ai</a></li>
+<li>Backend repo: <a href="https://github.com/EverMind-AI/EverMemOS" target="_blank" rel="noopener noreferrer">https://github.com/EverMind-AI/EverMemOS</a></li>
+<li>Official sample: <a href="https://github.com/EverMind-AI/evermem-claude-code" target="_blank" rel="noopener noreferrer">https://github.com/EverMind-AI/evermem-claude-code</a></li>
+</ul>
+<p>Check the sidebar logs for recent events if anything looks off. Enjoy!</p>
+        </div>
+      </article>
+    </div>
+    <p class="back-link"><a href="systems-tools.html">返回系统与工具</a></p>
+  </main>
+  <footer>HPC2H2</footer>
+</body>
+</html>

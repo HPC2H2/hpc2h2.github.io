@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Windows 11 与 Ubuntu Desktop 24.04.3 LTS 双系统安装记录：制作启动盘、划分磁盘空间、设置启动方式与手动分区。">
+  <title>Windows11系统电脑安装双系统Ubuntu Desktop 24.04.3 LTS系统攻略 · HPC2H2</title>
+  <link rel="stylesheet" href="vendor/prism/prism.css">
+  <link rel="stylesheet" href="style.css?v=20261105-refined-ice">
+  <script src="site-data.js?v=20261105-refined-ice" defer></script>
+  <script src="site.js?v=20261105-refined-ice" defer></script>
+  <script src="vendor/prism/prism.js?v=1.30.0-languages" defer></script>
+
+</head>
+<body>
+  <header><div class="masthead"><a class="site-name" href="index.html">HPC2H2</a><span class="site-description">技术博客</span></div><nav aria-label="合集导航" data-site-nav></nav></header>
+  <p class="breadcrumb"><a href="index.html">首页</a> &gt; <a href="collection-3.html">程序设计</a> &gt; <a href="systems-tools.html">系统与工具</a> &gt; Windows11系统电脑安装双系统Ubuntu Desktop 24.04.3 LTS系统攻略</p>
+  <main class="thread">
+    <div class="thread-heading"><h1>Windows11系统电脑安装双系统Ubuntu Desktop 24.04.3 LTS系统攻略</h1><a href="systems-tools.html">返回列表</a></div>
+    <div class="post">
+      <aside class="post-author" aria-label="作者"><strong>HPC2H2</strong><span>作者</span></aside>
+      <article class="post-body imported-note" aria-label="Windows11系统电脑安装双系统Ubuntu Desktop 24.04.3 LTS系统攻略">
+        <p class="publish-date">发布时间：<time datetime="2026-02-11T19:45+08:00">2026-02-11 19:45</time> · <a href="https://mp.weixin.qq.com/s/NdcS2rTHnUYRal7IAQxY2A" target="_blank" rel="noopener noreferrer">微信公众号原文</a></p>
+        <p class="publish-date">原载于微信公众号「电石气」，作者：快乐的乙炔（HPC2H2）。</p>
+        <details class="article-toc"><summary>章节目录</summary><ul><li><a href="#post-section-0">摘要</a></li><li><a href="#post-section-1">准备U盘</a></li><li><a href="#post-section-2">配置U盘为启动盘</a></li><li><a href="#post-section-3">Windows中划出磁盘空间用于Ubuntu系统</a></li><li><a href="#post-section-4">关闭快速启动</a></li><li><a href="#post-section-5">进入BIOS</a></li><li><a href="#post-section-6">安装Ubuntu</a></li><li><a href="#post-section-7">Ubuntu硬盘分区</a></li><li><a href="#post-section-8">安装完成后</a></li></ul></details>
+        <div class="note-content">
+<h2 id="post-section-0"><strong>摘要</strong></h2>
+<p>准备1个储存空间≥8GB的U盘来做系统启动盘，并在Ubuntu官网下载系统镜像，并使用Rufus来制作启动盘。在Win中压缩出一块用来装系统的空间，后重启电脑进入BIOS选择U盘启动。在之后的界面里Install Ubuntu并做手动分区。需要的网址和细节解释均提供于正文。</p>
+<h2 id="post-section-1"><strong>准备U盘</strong></h2>
+<p>需要一个存储空间至少为<strong>8GB的U盘</strong>。</p>
+<p>因为Ubuntu 24.04.3版本的x64/amd64架构的发行版系统镜像是5.9GB，至少要比它大1GB，才能有足够空间存镜像、引导文件、临时文件。</p>
+<figure><a class="imported-image-link" href="images/windows11-ubuntu-dual-boot/image-01.webp" target="_blank" rel="noopener noreferrer" aria-label="查看Ubuntu 24.04.3 LTS 系统镜像下载原图"><img src="images/windows11-ubuntu-dual-boot/image-01.webp" alt="Ubuntu 24.04.3 LTS 系统镜像下载" width="401" height="80" loading="lazy" decoding="async"></a></figure>
+<h2 id="post-section-2"><strong>配置U盘为启动盘</strong></h2>
+<p>Ubuntu官网下载镜像：<a href="https://ubuntu.com/download/desktop?version=24.04&amp;architecture=amd64&amp;lts=true" target="_blank" rel="noopener noreferrer">https://ubuntu.com/download/desktop?version=24.04&amp;architecture=amd64&amp;lts=true</a></p>
+<p>rufus官网下载启动盘制作工具：<a href="https://rufus.ie/zh/" target="_blank" rel="noopener noreferrer">https://rufus.ie/zh/</a></p>
+<p>镜像建议不要放在U盘里，格式化后就会消失，不能多次使用。</p>
+<p>在Rufus的界面中有两点需要注意：</p>
+<p><strong>1. 持久分区</strong>的用处：你在U盘里装了系统，之后想用它当移动操作系统，如果划分了持久分区大小，那么在那个操作系统运行产生的文件就可以放进去。</p>
+<p>不过，持久分区只能在<strong>Try Ubuntu</strong>的情况下使用。而且后续<strong>Install Ubuntu</strong>的时候<strong>，持久分区里的内容不会写入被Install的系统中。</strong></p>
+<p><strong>2. 分区类型</strong>可以通过在powershell里敲入<strong>get-disk</strong>命令，看一下目标U盘的“Partition Style”是什么类型。</p>
+<figure><a class="imported-image-link" href="images/windows11-ubuntu-dual-boot/image-02.webp" target="_blank" rel="noopener noreferrer" aria-label="查看PowerShell 查看磁盘分区类型原图"><img src="images/windows11-ubuntu-dual-boot/image-02.webp" alt="PowerShell 查看磁盘分区类型" width="1080" height="168" loading="lazy" decoding="async"></a></figure>
+<figure><a class="imported-image-link" href="images/windows11-ubuntu-dual-boot/image-03.webp" target="_blank" rel="noopener noreferrer" aria-label="查看Rufus 启动盘制作设置原图"><img src="images/windows11-ubuntu-dual-boot/image-03.webp" alt="Rufus 启动盘制作设置" width="590" height="876" loading="lazy" decoding="async"></a></figure>
+<p>启动盘做好后，里面是这样的：</p>
+<figure><a class="imported-image-link" href="images/windows11-ubuntu-dual-boot/image-04.webp" target="_blank" rel="noopener noreferrer" aria-label="查看Ubuntu 启动盘文件目录原图"><img src="images/windows11-ubuntu-dual-boot/image-04.webp" alt="Ubuntu 启动盘文件目录" width="1070" height="637" loading="lazy" decoding="async"></a></figure>
+<h2 id="post-section-3"><strong>Windows中划出磁盘空间用于Ubuntu系统</strong></h2>
+<p>在“磁盘管理”，选择一个剩余空间大于你要用来装系统的磁盘（推荐非系统盘），用“压缩卷”来划分出一块大小等于你要用来装系统的“未分配”的空间。</p>
+<p>我还设置了1个40GB exFAT格式的磁盘分区，方便Win和Linux间的数据互通。</p>
+<figure><a class="imported-image-link" href="images/windows11-ubuntu-dual-boot/image-05.webp" target="_blank" rel="noopener noreferrer" aria-label="查看Windows 磁盘管理与未分配空间原图"><img src="images/windows11-ubuntu-dual-boot/image-05.webp" alt="Windows 磁盘管理与未分配空间" width="1080" height="857" loading="lazy" decoding="async"></a></figure>
+<h2 id="post-section-4"><strong>关闭快速启动</strong></h2>
+<p>我们需要在BIOS里选择以U盘启动，之后可以在图形化界面安装Ubuntu了。但在此之前我们需要关闭快速启动的功能，它会影响进入BIOS。<br></p>
+<p>终端管理员里，先打开电源配置</p>
+<pre aria-label="命令示例，可横向滚动" tabindex="0"><code class="language-text">powercfg -h on</code></pre>
+<p>之后进入控制面板-硬件和声音-电源选项</p>
+<figure><a class="imported-image-link" href="images/windows11-ubuntu-dual-boot/image-06.webp" target="_blank" rel="noopener noreferrer" aria-label="查看Windows 电源选项原图"><img src="images/windows11-ubuntu-dual-boot/image-06.webp" alt="Windows 电源选项" width="1080" height="606" loading="lazy" decoding="async"></a></figure>
+<p>点击左侧边栏的“选择电源按钮的功能”，进入以下界面：</p>
+<figure><a class="imported-image-link" href="images/windows11-ubuntu-dual-boot/image-07.webp" target="_blank" rel="noopener noreferrer" aria-label="查看电源按钮功能与快速启动设置原图"><img src="images/windows11-ubuntu-dual-boot/image-07.webp" alt="电源按钮功能与快速启动设置" width="1080" height="757" loading="lazy" decoding="async"></a></figure>
+<p>点击“更改当前不可用的设置”，之后取消勾选“启用快速启动”，再点击最下方“保存修改”按钮。</p>
+<figure><a class="imported-image-link" href="images/windows11-ubuntu-dual-boot/image-08.webp" target="_blank" rel="noopener noreferrer" aria-label="查看取消勾选启用快速启动原图"><img src="images/windows11-ubuntu-dual-boot/image-08.webp" alt="取消勾选启用快速启动" width="1080" height="818" loading="lazy" decoding="async"></a></figure>
+<h2 id="post-section-5"><strong>进入BIOS</strong></h2>
+<p>重启电脑，狂按 F2 / F12 / Esc / Del（不同品牌及机型对应按键不同），进入启动菜单或BIOS。运用阅读能力和键盘，找到“以U盘启动”对应项，就可以在U盘里启动系统进入图形化的Ubuntu界面，点Install Ubuntu即可进入安装流程。</p>
+<h2 id="post-section-6"><strong>安装Ubuntu</strong></h2>
+<p>你要如何安装Ubuntu？- 互动式安装。</p>
+<p>你想先安装哪些应用程式？-预设安装。</p>
+<p>是否要安装推荐的专有软体？-都勾选上，一个是驱动（NVDIA显示驱动等），另一个是媒体播放器（支持.MOV等格式）。</p>
+<p>推荐联网更新。</p>
+<h2 id="post-section-7"><strong>Ubuntu硬盘分区</strong></h2>
+<p><strong>选择“手动硬碟分割”。</strong></p>
+<p>在安装流程中，分区很重要。<strong>24版的ubuntu可以不使用swap分区（物理内存不够用的时候用的虚拟内存区），换用swap文件</strong>，那么我们可以只分三个区。<strong>/EFI、/、/home</strong>。</p>
+<p><strong>/EFI分区预留1GB</strong>。它采用FAT32文件格式——因为是UEFI标准强制规定的。</p>
+<p><strong>/</strong>，存放系统文件的根目录，在这里的东西可多用户共享。采用Ext4格式，桌面端推荐至少30GB。</p>
+<p>再放个<strong>/home</strong>分区，<strong>在安装Ubuntu的时候你使用了某个用户的身份，这个用户创建的就只能这个用户访问</strong>。系统重装后可以保留数据。</p>
+<p>也可以<strong>创建其他分区</strong>，如/media、/local、/data……都是谁创建的只能谁访问。</p>
+<p>例如：（我个人还是创建了swap分区，省事儿。不够再创swap文件）</p>
+<figure><a class="imported-image-link" href="images/windows11-ubuntu-dual-boot/image-09.webp" target="_blank" rel="noopener noreferrer" aria-label="查看Ubuntu 安装程序手动分区示例原图"><img src="images/windows11-ubuntu-dual-boot/image-09.webp" alt="Ubuntu 安装程序手动分区示例" width="1080" height="765" loading="lazy" decoding="async"></a></figure>
+<p>创建完分区，就可以填写姓名、电脑名、用户名和密码等用户信息了。</p>
+<p>在最后，Ubuntu安装程序有一个界面会显示之前的安装设置，可以检查一下。</p>
+<h2 id="post-section-8"><strong>安装完成后</strong></h2>
+<p>安装完成后在Ubuntu系统里点关机，在屏幕出现“please remove the installation medium,then press enter”的时候拔出安装系统的U盘，之后按下回车键，电脑即关闭。</p>
+<p>重启电脑，界面会出现一个黑白的Grub界面，可以让你选择启动Ubuntu或Windows系统。都测试一下，没问题的话系统安装就大功告成了。</p>
+        </div>
+      </article>
+    </div>
+    <p class="back-link"><a href="systems-tools.html">返回系统与工具</a></p>
+  </main>
+  <footer>HPC2H2</footer>
+</body>
+</html>

@@ -169,6 +169,7 @@ nav {
 .post-body .publish-date, .article-summary .publish-date { color: var(--muted); font-size: 12px; }
 .post-body figure { margin: 28px 0; }
 .post-body figure img, .imported-note img { display: block; max-width: 100%; height: auto; }
+.imported-note img.math-formula { display: inline-block; vertical-align: middle; }
 .post-body figure a { display: block; width: fit-content; max-width: 100%; }
 .post-body figcaption { margin-top: 8px; color: var(--muted); font-size: 13px; }
 .imported-note h2 { margin: 30px 0 14px; color: var(--ink); font-size: 21px; scroll-margin-top: 20px; }

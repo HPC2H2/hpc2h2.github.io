@@ -1,0 +1,368 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="最大公约数与最小公倍数的 Python 实现、LCM 公式推导和 GCD 性质证明，以及蓝桥杯、洛谷题单与相关题解。">
+  <title>蓝桥杯数论总结：最大公约数和最小公倍数 · HPC2H2</title>
+  <link rel="stylesheet" href="vendor/prism/prism.css">
+  <link rel="stylesheet" href="style.css?v=20261114-math-formulas">
+  <script src="site-data.js?v=20261105-refined-ice" defer></script>
+  <script src="site.js?v=20261105-refined-ice" defer></script>
+  <script src="vendor/prism/prism.js?v=1.30.0-languages" defer></script>
+</head>
+<body>
+  <header><div class="masthead"><a class="site-name" href="index.html">HPC2H2</a><span class="site-description">技术博客</span></div><nav aria-label="合集导航" data-site-nav></nav></header>
+  <p class="breadcrumb"><a href="index.html">首页</a> &gt; <a href="collection-3.html">程序设计</a> &gt; <a href="algorithms.html">数据结构和算法</a> &gt; 蓝桥杯数论总结：最大公约数和最小公倍数</p>
+  <main class="thread">
+    <div class="thread-heading"><h1>蓝桥杯数论总结：最大公约数和最小公倍数</h1><a href="algorithms.html">返回列表</a></div>
+    <div class="post">
+      <aside class="post-author" aria-label="作者"><strong>HPC2H2</strong><span>作者</span></aside>
+      <article class="post-body imported-note" aria-label="蓝桥杯数论总结：最大公约数和最小公倍数">
+        <p class="publish-date">发布时间：<time datetime="2023-05-22T19:07:10+08:00">2023-05-22 19:07:10</time> · <a href="https://blog.csdn.net/hp_c2h2/article/details/130809689" target="_blank" rel="noopener noreferrer">CSDN 原文</a></p>
+        <p class="publish-date">原文修改时间：<time datetime="2023-05-27T15:19:03+08:00">2023-05-27 15:19:03</time></p>
+        <details class="article-toc"><summary>章节目录</summary><ul><li><a href="#post-section-0">最大公约数</a></li><li><a href="#post-section-1">手写GCD</a></li><li><a href="#post-section-2">最小公倍数</a></li><li><a href="#post-section-3">推导LCM函数表达式</a></li><li><a href="#post-section-4">GCD基本性质</a></li><li><a href="#post-section-5">性质的证明</a></li><li><a href="#post-section-8">GCD/LCM题单</a></li><li><a href="#post-section-9">蓝桥oj</a></li><li><a href="#post-section-10">洛谷</a></li><li><a href="#post-section-11">题干和题解</a></li><li><a href="#post-section-12">核桃的数量</a></li><li><a href="#post-section-18">等差数列</a></li><li><a href="#post-section-24">Hankson的趣味题</a></li></ul></details>
+        <div class="note-content">
+
+          <p>本文先是给出Python中gcd的使用实例和手写方法，以及lcm的手写方法，而后给出lcm表达式的推导和gcd性质的证明。再而给出了一份gcd的题单，以及部分题目的题面和题解。</p>
+ 
+ 
+ 
+<h2 id="post-section-0">最大公约数</h2>
+ 
+<p>gcd是最大公约数的意思。Python的math库里有gcd函数。</p>
+ 
+<p>在Python命令行运行gcd，可发现其可传入0、不会返回负数、可对多个数进行判断的性质。</p>
+ 
+<pre aria-label="代码或输入输出示例，可横向滚动" tabindex="0"><code class="language-python">from math import *
+gcd(0,44)
+44
+gcd(0,0)
+0
+gcd(-6,-15)
+3
+gcd(-17,289)
+17
+gcd(17,-289)
+17
+gcd(48,96,120,688)
+8</code></pre>
+ 
+<h3 id="post-section-1">手写GCD</h3>
+ 
+<p>辗转相除法</p>
+ 
+<p>容易证明，<img src="images/lanqiao-gcd-lcm-notes/formula-01.png" alt="gcd(a,b)=gcd(b,a \; mod \; b)" width="223" height="20" loading="lazy" decoding="async" class="math-formula"></p>
+ 
+<p>于是可写如下代码：</p>
+ 
+<pre aria-label="代码或输入输出示例，可横向滚动" tabindex="0"><code class="language-python">def gcd(a,b):
+    if b==0:return a
+    else: return gcd(b,a%b)</code></pre>
+ 
+<p>由于在Python中，a%b当b为负数的时候结果为负数，所以此手写算法有可能返回负数。</p>
+ 
+<h2 id="post-section-2">最小公倍数</h2>
+ 
+<p>lcm是最小公倍数的意思。在Python里有lcm函数，但是蓝桥杯用的环境是Python3.8.6的，所以只能借助gcd函数写lcm函数了。代码如下：</p>
+ 
+<pre aria-label="代码或输入输出示例，可横向滚动" tabindex="0"><code class="language-python">from math import *
+def lcm(a,b):
+    return a//gcd(a,b)*b</code></pre>
+ 
+<p>借用表达式<img src="images/lanqiao-gcd-lcm-notes/formula-02.png" alt="lcm(a,b)=a*b/gcd(a,b)" width="217" height="21" loading="lazy" decoding="async" class="math-formula">。</p>
+ 
+<h3 id="post-section-3">推导LCM函数表达式</h3>
+ 
+<p>由<strong>算数基本定理</strong>：任何一个大于1的正整数n，都可以唯一分解成有限个素数的乘积。</p>
+ 
+<p>则有<img src="images/lanqiao-gcd-lcm-notes/formula-03.png" alt="n=p_{1}^{c_{1}}*p_{2}^{c_{2}}*...*p_{m}^{c_{m}}" width="185" height="21" loading="lazy" decoding="async" class="math-formula"></p>
+ 
+<p><img src="images/lanqiao-gcd-lcm-notes/formula-04.png" alt="c_{i}" width="13" height="12" loading="lazy" decoding="async" class="math-formula">是非负整数，<img src="images/lanqiao-gcd-lcm-notes/formula-05.png" alt="p_{i}" width="16" height="13" loading="lazy" decoding="async" class="math-formula">是互不相同的素数，且随<img src="images/lanqiao-gcd-lcm-notes/formula-06.png" alt="i" width="6" height="14" loading="lazy" decoding="async" class="math-formula">增大，<img src="images/lanqiao-gcd-lcm-notes/formula-05.png" alt="p_{i}" width="16" height="13" loading="lazy" decoding="async" class="math-formula">数值不减。 </p>
+ 
+<p>设<img src="images/lanqiao-gcd-lcm-notes/formula-07.png" alt="a=p_{1}^{c_{1}}*p_{2}^{c_{2}}*...*p_{m}^{c_{m}}" width="183" height="21" loading="lazy" decoding="async" class="math-formula">，<img src="images/lanqiao-gcd-lcm-notes/formula-08.png" alt="b=p_{1}^{f_{1}}*p_{2}^{f_{2}}*...*p_{m}^{f_{m}}" width="184" height="24" loading="lazy" decoding="async" class="math-formula"></p>
+ 
+<p>则有</p>
+ 
+<p><img src="images/lanqiao-gcd-lcm-notes/formula-09.png" alt="gcd(a,b)=p_{1}^{\min(c_{1},f_{1})}*=p_{2}^{\min(c_{2},f_{2})}*...*p_{m}^{\min(c_{m},f_{m})}" width="423" height="27" loading="lazy" decoding="async" class="math-formula"></p>
+ 
+<p><img src="images/lanqiao-gcd-lcm-notes/formula-10.png" alt="lcm(a,b)=p_{1}^{\max(c_{1},f_{1})}*=p_{2}^{\max(c_{2},f_{2})}*...*p_{m}^{\max(c_{m},f_{m})}" width="434" height="27" loading="lazy" decoding="async" class="math-formula"></p>
+ 
+<p>所以</p>
+ 
+<p><img src="images/lanqiao-gcd-lcm-notes/formula-11.png" alt="gcd(a,b)*lcm(a,b)=a*b" width="228" height="20" loading="lazy" decoding="async" class="math-formula"></p>
+ 
+<p>则有</p>
+ 
+<p><img src="images/lanqiao-gcd-lcm-notes/formula-02.png" alt="lcm(a,b)=a*b/gcd(a,b)" width="217" height="21" loading="lazy" decoding="async" class="math-formula"></p>
+ 
+<h2 id="post-section-4">GCD基本性质</h2>
+ 
+<p>(1) <img src="images/lanqiao-gcd-lcm-notes/formula-12.png" alt="gcd(a, b) = gcd(a, a+b) = gcd(a, k*a+b)" width="362" height="20" loading="lazy" decoding="async" class="math-formula"></p>
+ 
+<p>(2) <img src="images/lanqiao-gcd-lcm-notes/formula-13.png" alt="gcd(k*a, k*b) = k*gcd(a, b)" width="255" height="20" loading="lazy" decoding="async" class="math-formula"></p>
+ 
+<p>(3)定义多个整数的最大公约数: <img src="images/lanqiao-gcd-lcm-notes/formula-14.png" alt="gcd(a, b,c)= gcd(gcd(a, b),c)" width="245" height="20" loading="lazy" decoding="async" class="math-formula"></p>
+ 
+<p>(4)若<img src="images/lanqiao-gcd-lcm-notes/formula-15.png" alt="gcd(a,b)= d" width="108" height="20" loading="lazy" decoding="async" class="math-formula">，则<img src="images/lanqiao-gcd-lcm-notes/formula-16.png" alt="gcd(a/d,b/d)= 1" width="146" height="21" loading="lazy" decoding="async" class="math-formula">，即<img src="images/lanqiao-gcd-lcm-notes/formula-17.png" alt="a/d" width="31" height="21" loading="lazy" decoding="async" class="math-formula">与<img src="images/lanqiao-gcd-lcm-notes/formula-18.png" alt="b/d" width="29" height="21" loading="lazy" decoding="async" class="math-formula">互素。</p>
+ 
+<p>(5) <img src="images/lanqiao-gcd-lcm-notes/formula-19.png" alt="gcd(a+c*b,b)= gcd(a, b)" width="226" height="20" loading="lazy" decoding="async" class="math-formula"></p>
+ 
+<h3 id="post-section-5">性质的证明</h3>
+ 
+<h4 id="post-section-6">取模运算基本性质</h4>
+ 
+<p>请看此篇文章的前五条性质。</p>
+ 
+<p><a href="https://zhuanlan.zhihu.com/p/451041897" target="_blank" rel="noopener noreferrer">最大公约数 —— Greatest Common Divisor(GCD) - 知乎 (zhihu.com)</a></p>
+ 
+<h4 id="post-section-7">证明</h4>
+ 
+<p>（1）</p>
+ 
+<p><a class="imported-image-link" href="images/lanqiao-gcd-lcm-notes/figure-01.jpg" target="_blank" rel="noopener noreferrer" aria-label="查看GCD 第一条性质的手写证明原图"><img src="images/lanqiao-gcd-lcm-notes/figure-01.jpg" alt="GCD 第一条性质的手写证明" width="1280" height="892" loading="lazy" decoding="async"></a></p>
+ 
+<p>（2）</p>
+ 
+<p><a class="imported-image-link" href="images/lanqiao-gcd-lcm-notes/figure-02.jpg" target="_blank" rel="noopener noreferrer" aria-label="查看GCD 第二条性质的手写证明原图"><img src="images/lanqiao-gcd-lcm-notes/figure-02.jpg" alt="GCD 第二条性质的手写证明" width="1280" height="941" loading="lazy" decoding="async"></a></p>
+ 
+<p>（3）使用<strong>算数基本定理</strong>证明，不再赘述。</p>
+ 
+<p>（4）</p>
+ 
+<p><a class="imported-image-link" href="images/lanqiao-gcd-lcm-notes/figure-03.jpg" target="_blank" rel="noopener noreferrer" aria-label="查看互素性质的手写证明原图"><img src="images/lanqiao-gcd-lcm-notes/figure-03.jpg" alt="互素性质的手写证明" width="1280" height="936" loading="lazy" decoding="async"></a></p>
+ 
+<p>（5）和第一条等价。</p>
+ 
+<h2 id="post-section-8">GCD/LCM题单</h2>
+ 
+<h3 id="post-section-9">蓝桥oj</h3>
+ 
+<p>210：核桃的数量<br> 192： 等差数列<br> 520： Hankson 的趣味题<br> 120：最大比例<br> 2131：寻找整数<br> 2133 GCD</p>
+ 
+<h3 id="post-section-10">洛谷</h3>
+ 
+<p>P8792 [蓝桥杯 2022 国 A] 最大公约数<br> <a href="https://www.luogu.com.cn/problem/P8792" target="_blank" rel="noopener noreferrer">https://www.luogu.com.cn/problem/P8792</a></p>
+ 
+<h2 id="post-section-11">题干和题解</h2>
+ 
+<h3 id="post-section-12">核桃的数量</h3>
+ 
+<h4 id="post-section-13">题目描述</h4>
+ 
+<p>小张是软件项目经理，他带领 3 个开发组。工期紧，今天都在加班呢。为鼓舞士气，小张打算给每个组发一袋核桃（据传言能补脑）。他的要求是：</p>
+ 
+<ol><li> <p>各组的核桃数量必须相同</p>
+ </li>
+<li> <p>各组内必须能平分核桃（当然是不能打碎的）</p>
+ </li>
+<li> <p>尽量提供满足 1,2 条件的最小数量（节约闹革命嘛）</p>
+ </li>
+</ol>
+ 
+<h4 id="post-section-14">输入描述</h4>
+ 
+<p>输入一行 a,b,c，都是正整数，表示每个组正在加班的人数，用空格分开(a,b,c&lt;30)。</p>
+ 
+<h4 id="post-section-15">输出描述</h4>
+ 
+<p>输出一个正整数，表示每袋核桃的数量。</p>
+ 
+<h4 id="post-section-16">输入输出样例</h4>
+ 
+<p>示例</p>
+ 
+<blockquote> 
+ <p>输入</p>
+ 
+</blockquote>
+ 
+<pre aria-label="代码或输入输出示例，可横向滚动" tabindex="0"><code class="language-text">2 4 5
+</code></pre>
+ 
+ 
+<blockquote> 
+ <p>输出</p>
+ 
+</blockquote>
+ 
+<pre aria-label="代码或输入输出示例，可横向滚动" tabindex="0"><code class="language-text">20</code></pre>
+ 
+<h4 id="post-section-17"> 求解</h4>
+ 
+<p>不废话，直接上代码。</p>
+ 
+<pre aria-label="代码或输入输出示例，可横向滚动" tabindex="0"><code class="language-python">from math import gcd
+def lcm(a,b):
+    return a*b/gcd(a,b)
+a,b,c=map(int,input().split())
+t1=max(lcm(a,b),lcm(b,c))
+t2=max(t1,lcm(a,c))
+print(int(t2))</code></pre>
+ 
+<h3 id="post-section-18">等差数列</h3>
+ 
+<h4 id="post-section-19">题目描述</h4>
+ 
+<p>数学老师给小明出了一道等差数列求和的题目。但是粗心的小明忘记了一 部分的数列，只记得其中 N 个整数。</p>
+ 
+<p>现在给出这 N 个整数，小明想知道包含这 N 个整数的最短的等差数列有几项？</p>
+ 
+<h4 id="post-section-20">输入描述</h4>
+ 
+<p>输入的第一行包含一个整数 N。</p>
+ 
+<p>第二行包含 N 个整数 A1​,A2​,⋅⋅⋅,AN​。(注意 A1​ ∼ AN​ 并不一定是按等差数列中的顺序给出)</p>
+ 
+<p>其中，2≤N≤10^5，0≤Ai​≤10^9。</p>
+ 
+<h4 id="post-section-21">输出描述</h4>
+ 
+<p>输出一个整数表示答案。</p>
+ 
+<h4 id="post-section-22">输入输出样例</h4>
+ 
+<p>示例</p>
+ 
+<blockquote> 
+ <p>输入</p>
+ 
+</blockquote>
+ 
+<pre aria-label="代码或输入输出示例，可横向滚动" tabindex="0"><code class="language-text">5
+2 6 4 10 20</code></pre>
+ 
+ 
+<blockquote> 
+ <p>输出</p>
+ 
+</blockquote>
+ 
+<pre aria-label="代码或输入输出示例，可横向滚动" tabindex="0"><code class="language-text">10
+</code></pre>
+ 
+ 
+<blockquote> 
+ <p>样例说明： 包含 2、6、4、10、20 的最短的等差数列是 2、4、6、8、10、12、14、16、 18、20。</p>
+ 
+</blockquote>
+ 
+<h4 id="post-section-23">求解</h4>
+ 
+<p>放图解释。</p>
+ 
+<p>an=a1+（n-1）*d</p>
+ 
+<p>可知，对于每个ai，ai-a1=（n-1）d。取传入数据最小的为a1。</p>
+ 
+<p>对i&gt;=2的ai，后一个减前一个的操作，得到它们之间的距离。</p>
+ 
+<p>对这些距离进行gcd，如果为0，则直接输出数组长度。如果不为0，则对每个距离除以d，求和后+1（算上不参与计算的a1）得到答案。</p>
+ 
+<p><a class="imported-image-link" href="images/lanqiao-gcd-lcm-notes/figure-04.jpg" target="_blank" rel="noopener noreferrer" aria-label="查看等差数列题解示意图原图"><img src="images/lanqiao-gcd-lcm-notes/figure-04.jpg" alt="等差数列题解示意图" width="1522" height="1276" loading="lazy" decoding="async"></a></p>
+ 
+<pre aria-label="代码或输入输出示例，可横向滚动" tabindex="0"><code class="language-python">from math import gcd
+n=int(input())
+s=list(map(int,input().split()))
+s.sort()
+a1=s[0]
+ns=[i-a1 for i in s]
+ns[0]=ns[1]
+for i in range(1,n-1):
+    ns[i]=ns[i+1]-ns[i]
+ 
+d=gcd(0,ns[0])
+for i in range(1,n-1):
+    d=gcd(d,ns[i])
+ 
+if d==0:
+    print(n)
+else:
+    ans=1
+    for i in range(n-1):
+        ans+=ns[i]//d
+    print(ans)</code></pre>
+ 
+<h3 id="post-section-24">Hankson的趣味题</h3>
+ 
+<h4 id="post-section-25">题目描述</h4>
+ 
+<p>Hanks 博士是 BT (Bio-Tech，生物技术) 领域的知名专家，他的儿子名叫 Hankson。现在，刚刚放学回家的 Hankson 正在思考一个有趣的问题。</p>
+ 
+<p>今天在课堂上，老师讲解了如何求两个正整数 c1​ 和 c2​ 的最大公约数和最小公倍数。现在 Hankson 认为自己已经熟练地掌握了这些知识，他开始思考一个“求公约数”和“求公倍数”之类问题的“逆问题”，这个问题是这样的：已知正整数 a0​,a1​,b0​,b1​，设某未知正整数 x 满足：</p>
+ 
+<ol><li> <p>x 和 a0​ 的最大公约数是 a1​；</p>
+ </li>
+<li> <p>x 和 b0​ 的最小公倍数是 b1​。</p>
+ </li>
+</ol>
+ 
+<p>Hankson 的“逆问题”就是求出满足条件的正整数 x。但稍加思索之后，他发现这样的 x 并不唯一，甚至可能不存在。因此他转而开始考虑如何求解满足条件的 x 的个数。请你帮助他编程求解这个问题。</p>
+ 
+<h4 id="post-section-26">输入描述</h4>
+ 
+<p>第一行为一个正整数 n，表示有 n 组输入数据。</p>
+ 
+<p>接下来的 n 行每行一组输入数据，为四个正整数 a0​，a1​，b0​，b1​，每两个整数之间用一个空格隔开。输入数据保证 a0​ 能被 a1​ 整除，b1​ 能被 b0​ 整除。</p>
+ 
+<p>其中，保证有 1≤a0​，a1​，b0​，b1​≤2×10^9且n≤2000。</p>
+ 
+<h4 id="post-section-27">输出描述</h4>
+ 
+<p>输出共 n 行。每组输入数据的输出结果占一行，为一个整数。</p>
+ 
+<p>对于每组数据：若不存在这样的 x，请输出 0；若存在这样的 x，请输出满足条件的 x 的个数。</p>
+ 
+<h4 id="post-section-28">输入输出样例</h4>
+ 
+<p>示例 1</p>
+ 
+<blockquote> 
+ <p>输入</p>
+ 
+</blockquote>
+ 
+<pre aria-label="代码或输入输出示例，可横向滚动" tabindex="0"><code class="language-text">2
+41 1 96 288
+95 1 37 1776 </code></pre>
+ 
+ 
+<blockquote> 
+ <p>输出</p>
+ 
+</blockquote>
+ 
+<pre aria-label="代码或输入输出示例，可横向滚动" tabindex="0"><code class="language-text">6
+2</code></pre>
+ 
+<h4 id="post-section-29">求解 </h4>
+ 
+<p>已知x是b1的因数，那么存在一个y，使得x*y=b1。这样在对x的遍历中，x可以取根号，高效降低时间复杂度。注意，x的遍历范围是1到int(sqrt(b1))，而不是a1到int(sqrt(b1))，这是因为x没有a1作为因子时，y可能有a1这个因子。</p>
+ 
+<pre aria-label="代码或输入输出示例，可横向滚动" tabindex="0"><code class="language-python">from math import *
+def lcm(a,b):
+    return a*b//gcd(a,b)
+n=int(input())
+for _ in range(n):
+    ans=0
+    a0,a1,b0,b1=map(int,input().split())
+    for x in range(1,int(sqrt(b1))+1):
+        if b1%x==0:
+            if gcd(a0,x)==a1 and lcm(x,b0)==b1:
+                ans+=1
+            y=b1//x
+            if x==y:continue
+            if gcd(a0,y)==a1 and lcm(y,b0)==b1:
+                ans+=1
+    print(ans)</code></pre>
+ 
+
+        
+        </div>
+      </article>
+    </div>
+    <p class="back-link"><a href="algorithms.html">返回数据结构和算法</a></p>
+  </main>
+  <footer>HPC2H2</footer>
+</body>
+</html>

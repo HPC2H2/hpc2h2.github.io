@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Windows 11 重置后 BitLocker 解密长时间停滞的处理记录，包含状态查询、报错信息、磁盘修复及后续加解密过程。">
+  <title>Win11重置电脑后BitLocker固态硬盘“解密过久”的解决方案 · HPC2H2</title>
+  <link rel="stylesheet" href="vendor/prism/prism.css">
+  <link rel="stylesheet" href="style.css?v=20261105-refined-ice">
+  <script src="site-data.js?v=20261105-refined-ice" defer></script>
+  <script src="site.js?v=20261105-refined-ice" defer></script>
+  <script src="vendor/prism/prism.js?v=1.30.0-languages" defer></script>
+
+</head>
+<body>
+  <header><div class="masthead"><a class="site-name" href="index.html">HPC2H2</a><span class="site-description">技术博客</span></div><nav aria-label="合集导航" data-site-nav></nav></header>
+  <p class="breadcrumb"><a href="index.html">首页</a> &gt; <a href="collection-3.html">程序设计</a> &gt; <a href="systems-tools.html">系统与工具</a> &gt; Win11重置电脑后BitLocker固态硬盘“解密过久”的解决方案</p>
+  <main class="thread">
+    <div class="thread-heading"><h1>Win11重置电脑后BitLocker固态硬盘“解密过久”的解决方案</h1><a href="systems-tools.html">返回列表</a></div>
+    <div class="post">
+      <aside class="post-author" aria-label="作者"><strong>HPC2H2</strong><span>作者</span></aside>
+      <article class="post-body imported-note" aria-label="Win11重置电脑后BitLocker固态硬盘“解密过久”的解决方案">
+        <p class="publish-date">发布时间：<time datetime="2026-02-11T19:45+08:00">2026-02-11 19:45</time> · <a href="https://mp.weixin.qq.com/s/Wu_TeS8TAuIhVfJM3UheNA" target="_blank" rel="noopener noreferrer">微信公众号原文</a></p>
+        <p class="publish-date">原载于微信公众号「电石气」，作者：快乐的乙炔（HPC2H2）。</p>
+        <details class="article-toc"><summary>章节目录</summary><ul><li><a href="#post-section-0">问题描述</a></li><li><a href="#post-section-1">解决方案</a></li></ul></details>
+        <div class="note-content">
+<h2 id="post-section-0"><strong>问题描述</strong></h2>
+<p>昨晚我重置了电脑，抹除了所有数据+云下载系统并安装。系统准备好后，做的第一件事就是解BitLocker。</p>
+<figure><a class="imported-image-link" href="images/windows11-bitlocker-decryption/image-01.webp" target="_blank" rel="noopener noreferrer" aria-label="查看Windows 设备加密页面的解密进度原图"><img src="images/windows11-bitlocker-decryption/image-01.webp" alt="Windows 设备加密页面的解密进度" width="1080" height="213" loading="lazy" decoding="async"></a></figure>
+<p>我正常使用设备，没想到20小时之后解密进度条还是没什么变化。</p>
+<p>怎么正确解密呢？</p>
+<h2 id="post-section-1"><strong>解决方案</strong></h2>
+<p><strong>尝试过暂停解密并重启解密失败后，使用磁盘修复，重启后重新加密再解密。</strong></p>
+<p>使用<strong>命令过程记录</strong>如下<strong>：</strong></p>
+<p>在<strong>终端管理员</strong>查看<strong>BitLocker状态：</strong></p>
+<pre aria-label="命令示例，可横向滚动" tabindex="0"><code class="language-text">manage-bde -status</code></pre>
+<p>显示C盘有4.多%已加密，正在解密。</p>
+<p><strong>暂停其解密</strong>：</p>
+<pre aria-label="命令示例，可横向滚动" tabindex="0"><code class="language-text">manage-bde -pause C:</code></pre>
+<p>但当我<strong>继续解密</strong>的时候的时候报错：</p>
+<pre aria-label="命令示例，可横向滚动" tabindex="0"><code class="language-text">manage-bde -resume C:</code></pre>
+<p>错误: 发生了一个错误(代码 0x803100d6): 在加密此驱动器时，无法关闭设备加密。请稍后再试。</p>
+<p><strong>关掉秘钥保护器</strong>试试水：</p>
+<pre aria-label="命令示例，可横向滚动" tabindex="0"><code class="language-text">manage-bde -protectors -disable  C:</code></pre>
+<p>再resume，还是报一样的错。</p>
+<p><strong>用磁盘修复：</strong></p>
+<pre aria-label="命令示例，可横向滚动" tabindex="0"><code class="language-text">chkDSK c: /F</code></pre>
+<p>重启电脑。</p>
+<p>继续在终端管理员中<strong>查状态</strong>：</p>
+<pre aria-label="命令示例，可横向滚动" tabindex="0"><code class="language-text">manage-bde -status</code></pre>
+<p>查了几次，前二次转换状态是“解密暂停”，但它在慢慢加密。</p>
+<p>第三次转换状态就变成“加密进行中”了，看到希望的曙光了。</p>
+<figure><a class="imported-image-link" href="images/windows11-bitlocker-decryption/image-02.webp" target="_blank" rel="noopener noreferrer" aria-label="查看BitLocker 解密暂停状态原图"><img src="images/windows11-bitlocker-decryption/image-02.webp" alt="BitLocker 解密暂停状态" width="513" height="413" loading="lazy" decoding="async"></a></figure>
+<figure><a class="imported-image-link" href="images/windows11-bitlocker-decryption/image-03.webp" target="_blank" rel="noopener noreferrer" aria-label="查看BitLocker 加密暂停状态原图"><img src="images/windows11-bitlocker-decryption/image-03.webp" alt="BitLocker 加密暂停状态" width="522" height="414" loading="lazy" decoding="async"></a></figure>
+<figure><a class="imported-image-link" href="images/windows11-bitlocker-decryption/image-04.webp" target="_blank" rel="noopener noreferrer" aria-label="查看BitLocker 加密进行中状态原图"><img src="images/windows11-bitlocker-decryption/image-04.webp" alt="BitLocker 加密进行中状态" width="499" height="393" loading="lazy" decoding="async"></a></figure>
+<p>加密完成：</p>
+<figure><a class="imported-image-link" href="images/windows11-bitlocker-decryption/image-05.webp" target="_blank" rel="noopener noreferrer" aria-label="查看BitLocker 加密完成状态原图"><img src="images/windows11-bitlocker-decryption/image-05.webp" alt="BitLocker 加密完成状态" width="572" height="412" loading="lazy" decoding="async"></a></figure>
+<p><strong>解密：</strong></p>
+<pre aria-label="命令示例，可横向滚动" tabindex="0"><code class="language-text">manage-bde -off C:</code></pre>
+<figure><a class="imported-image-link" href="images/windows11-bitlocker-decryption/image-06.webp" target="_blank" rel="noopener noreferrer" aria-label="查看执行 BitLocker 解密命令原图"><img src="images/windows11-bitlocker-decryption/image-06.webp" alt="执行 BitLocker 解密命令" width="766" height="158" loading="lazy" decoding="async"></a></figure>
+<p><strong>解密完成：</strong></p>
+<figure><a class="imported-image-link" href="images/windows11-bitlocker-decryption/image-07.webp" target="_blank" rel="noopener noreferrer" aria-label="查看BitLocker 完全解密状态原图"><img src="images/windows11-bitlocker-decryption/image-07.webp" alt="BitLocker 完全解密状态" width="488" height="361" loading="lazy" decoding="async"></a></figure>
+        </div>
+      </article>
+    </div>
+    <p class="back-link"><a href="systems-tools.html">返回系统与工具</a></p>
+  </main>
+  <footer>HPC2H2</footer>
+</body>
+</html>

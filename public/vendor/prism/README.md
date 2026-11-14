@@ -24,3 +24,5 @@
 `prism-markup.js` 是同版本的官方未压缩 Markup 组件，供包含 XML 示例的文章按需加载。它应放在 `prism.js` 之后，同样使用 `defer`；XML 代码块使用 `language-xml`。源码：https://raw.githubusercontent.com/PrismJS/prism/v1.30.0/components/prism-markup.js
 
 `prism-kotlin.js` 是同版本的官方未压缩 Kotlin 组件，依赖已包含在 `prism.js` 中的 C-like。它应放在 `prism.js` 之后，同样使用 `defer`；Kotlin 代码块使用 `language-kotlin`。源码：https://raw.githubusercontent.com/PrismJS/prism/v1.30.0/components/prism-kotlin.js
+
+`prism-bash.js` 是同版本的官方未压缩 Bash 组件，供 Shell 命令按需加载。它应放在 `prism.js` 之后，同样使用 `defer`；命令代码块使用 `language-bash`，终端输出和登录信息使用 `language-text`。源码：https://raw.githubusercontent.com/PrismJS/prism/v1.30.0/components/prism-bash.js
