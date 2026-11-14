@@ -125,6 +125,24 @@
   ],
   "posts": [
     {
+      "href": "kotlin-first-line-notes.html",
+      "title": "快速入门Kotlin-《第一行代码Android》笔记",
+      "summary": "《第一行代码Android》的 Kotlin 学习笔记：变量与函数、条件与循环、类与接口、集合与 Lambda、空安全及默认参数。",
+      "section": "collection-3",
+      "category": "article-4.html",
+      "date": "2023-05-02T20:02:40+08:00",
+      "dateLabel": "2023-05-02 20:02:40"
+    },
+    {
+      "href": "altium-education-pcb-design-steps.html",
+      "title": "Altium Education: PCB Design nine steps 原文及翻译",
+      "summary": "从新产品构思、概念验证到设计、制造、装配、调试、认证与量产的中英对照。原文来自 Altium Education，HPC2H2 仅做翻译。",
+      "section": "collection-1",
+      "category": "general-pcb.html",
+      "date": "2026-11-14",
+      "dateLabel": "2026年11月14日"
+    },
+    {
       "href": "renesas-ra2t1-clock-gpio-pwm-adc.html",
       "title": "【瑞萨RA2T1-48PIN-V1.0评测】（2）时钟、GPIO、PWM与ADC配置及实测",
       "summary": "RA2T1 的引脚核查、RASC 配置与 Keil 代码，通过外部按键切换 GPIO、PWM、CLKOUT 和 ADC 实验，并记录示波器波形及采样结果。",

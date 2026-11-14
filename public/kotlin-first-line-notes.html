@@ -1,0 +1,518 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>快速入门Kotlin-《第一行代码Android》笔记 · HPC2H2</title>
+  <link rel="stylesheet" href="vendor/prism/prism.css">
+  <link rel="stylesheet" href="style.css?v=20261105-refined-ice">
+  <script src="site-data.js?v=20261105-refined-ice" defer></script>
+  <script src="site.js?v=20261105-refined-ice" defer></script>
+  <script src="vendor/prism/prism.js?v=1.30.0-languages" defer></script>
+  <script src="vendor/prism/prism-kotlin.js?v=1.30.0" defer></script>
+</head>
+<body>
+  <header>
+    <div class="masthead">
+      <a class="site-name" href="index.html">HPC2H2</a>
+      <span class="site-description">技术博客</span>
+    </div>
+    <nav aria-label="合集导航" data-site-nav></nav>
+  </header>
+  <p class="breadcrumb"><a href="index.html">首页</a> &gt; <a href="collection-3.html">程序设计</a> &gt; <a href="article-4.html">编程语言</a> &gt; 快速入门Kotlin-《第一行代码Android》笔记</p>
+  <main class="thread">
+    <div class="thread-heading"><h1>快速入门Kotlin-《第一行代码Android》笔记</h1><a href="article-4.html">返回列表</a></div>
+    <div class="post">
+      <aside class="post-author" aria-label="作者"><strong>HPC2H2</strong><span>作者</span></aside>
+      <article class="post-body imported-note" aria-label="快速入门Kotlin-《第一行代码Android》笔记">
+        <p class="publish-date">发布时间：<time datetime="2023-05-02T20:02:40+08:00">2023-05-02 20:02:40</time> · <a href="https://blog.csdn.net/hp_c2h2/article/details/130463754" target="_blank" rel="noopener noreferrer">CSDN 原文</a></p>
+        <details class="article-toc"><summary>章节目录</summary><ul><li><a href="#post-section-0">在线运行Kotlin代码网址</a></li>
+<li><a href="#post-section-1">helloworld</a></li>
+<li><a href="#post-section-2">变量与函数</a></li>
+<li><a href="#post-section-3">显式声明变量</a></li>
+<li><a href="#post-section-4">Java数据类型vsKotlin数据类型</a></li>
+<li><a href="#post-section-5">函数</a></li>
+<li><a href="#post-section-6">Kotlin语法糖</a></li>
+<li><a href="#post-section-7">if条件语句</a></li>
+<li><a href="#post-section-8">when条件语句</a></li>
+<li><a href="#post-section-9">循环语句</a></li>
+<li><a href="#post-section-10">类与对象</a></li>
+<li><a href="#post-section-11">继承</a></li>
+<li><a href="#post-section-12">构造</a></li>
+<li><a href="#post-section-13">接口</a></li>
+<li><a href="#post-section-14">函数的可见性修饰符</a></li>
+<li><a href="#post-section-15">数据类</a></li>
+<li><a href="#post-section-16">单例类</a></li>
+<li><a href="#post-section-17">List、set、map</a></li>
+<li><a href="#post-section-18">lambda表达式</a></li>
+<li><a href="#post-section-19">filter函数</a></li>
+<li><a href="#post-section-20">any和all</a></li>
+<li><a href="#post-section-21">可空类型</a></li>
+<li><a href="#post-section-22">判空辅助工具</a></li>
+<li><a href="#post-section-23">字符串内嵌表达式</a></li>
+<li><a href="#post-section-24">函数的参数默认值</a></li></ul></details>
+        <div class="note-content">
+<h2 id="post-section-0">在线运行Kotlin代码网址</h2> 
+<p><a href="https://play.kotlinlang.org/#eyJ2ZXJzaW9uIjoiMS44LjIxIiwicGxhdGZvcm0iOiJqYXZhIiwiYXJncyI6IiIsIm5vbmVNYXJrZXJzIjp0cnVlLCJ0aGVtZSI6ImlkZWEiLCJjb2RlIjoiLyoqXG4gKiBZb3UgY2FuIGVkaXQsIHJ1biwgYW5kIHNoYXJlIHRoaXMgY29kZS5cbiAqIHBsYXkua290bGlubGFuZy5vcmdcbiAqL1xuZnVuIG1haW4oKSB7XG4gICAgcHJpbnRsbihcIkhlbGxvLCB3b3JsZCEhIVwiKVxufSJ9" target="_blank" rel="noopener noreferrer">Kotlin Playground: Edit, Run, Share Kotlin Code Online (kotlinlang.org)</a></p> 
+<h2 id="post-section-1">helloworld</h2> 
+<pre aria-label="Kotlin 代码，可横向滚动" tabindex="0"><code class="language-kotlin">fun main() {
+    println(&quot;Hello, world!!!&quot;)
+}</code></pre> 
+<h2 id="post-section-2">变量与函数</h2> 
+<p>使用val关键字声明不可变变量，使用var关键字声明可变变量</p> 
+<pre aria-label="Kotlin 代码，可横向滚动" tabindex="0"><code class="language-kotlin">fun main() {
+    val a:Int=10
+    println(&quot;a=&quot;+a)
+    var b:Int=10
+    b=b+10
+    println(&quot;b=&quot;+b)
+}</code></pre> 
+<h2 id="post-section-3">显式声明变量</h2> 
+<pre aria-label="Kotlin 代码，可横向滚动" tabindex="0"><code class="language-kotlin">val a:Int=10</code></pre> 
+<h2 id="post-section-4">Java数据类型vsKotlin数据类型</h2> 
+<p><a href="images/kotlin-first-line-notes/java-kotlin-types.png" target="_blank" rel="noopener" aria-label="查看Java 与 Kotlin 数据类型对照表原图"><img src="images/kotlin-first-line-notes/java-kotlin-types.png" alt="Java 与 Kotlin 数据类型对照表" width="1018" height="377" loading="lazy"></a></p> 
+<h2 id="post-section-5">函数</h2> 
+<p>格式：</p> 
+<pre aria-label="Kotlin 代码，可横向滚动" tabindex="0"><code class="language-kotlin">fun methodName(param1:Int,param2:Int):Int{
+    return 0
+}</code></pre> 
+<p>若函数无返回值</p> 
+<pre aria-label="Kotlin 代码，可横向滚动" tabindex="0"><code class="language-kotlin">fun methodName(param1:Int,param2:Int):{
+    return 0
+}</code></pre> 
+<h2 id="post-section-6">Kotlin语法糖</h2> 
+<p>函数一行流</p> 
+<p>注：Android Studio自动导包</p> 
+<pre aria-label="Kotlin 代码，可横向滚动" tabindex="0"><code class="language-kotlin">import kotlin.math.max
+fun largerNumber(num1:Int,num2:Int)=max(num1,num2)</code></pre> 
+<h2 id="post-section-7">if条件语句</h2> 
+<p>可以有返回值</p> 
+<pre aria-label="Kotlin 代码，可横向滚动" tabindex="0"><code class="language-kotlin">fun largerNumber(num1:Int,num2:Int):Int{
+    val value=if(num1&gt;num2){
+        num1
+    }else{
+        num2
+    }
+    return value
+}</code></pre> 
+<p>等效于</p> 
+<pre aria-label="Kotlin 代码，可横向滚动" tabindex="0"><code class="language-kotlin">fun largerNumber(num1:Int,num2:Int):Int{
+    var value=0
+    if(num1&gt;num2){
+        value=num1
+    }else{
+        value=num2
+    }
+    return value
+}</code></pre> 
+<p>进一步化简</p> 
+<pre aria-label="Kotlin 代码，可横向滚动" tabindex="0"><code class="language-kotlin">fun largerNumber(num1:Int,num2:Int):Int{
+    return if(num1&gt;num2){
+        num1
+    }else{
+        num2
+    }
+}</code></pre> 
+<p>使用语法糖</p> 
+<pre aria-label="Kotlin 代码，可横向滚动" tabindex="0"><code class="language-kotlin">fun largerNumber(num1:Int,num2:Int)=if(num1&gt;num2){
+        num1
+    }else{
+        num2
+    }</code></pre> 
+<h2 id="post-section-8">when条件语句</h2> 
+<p>与switch类似</p> 
+<pre aria-label="Kotlin 代码，可横向滚动" tabindex="0"><code class="language-kotlin">fun getScore(name:String)=when(name){
+    &quot;Tom&quot;-&gt;86
+    &quot;Jim&quot;-&gt;77
+    &quot;Jack&quot;-&gt;95
+    &quot;Lily&quot;-&gt;100
+    else-&gt;0
+}</code></pre> 
+<p>等效于</p> 
+<pre aria-label="Kotlin 代码，可横向滚动" tabindex="0"><code class="language-kotlin">fun getScore(name:String)=if(name==&quot;Tom&quot;){
+    86
+}else if(name==&quot;Jim&quot;){
+    77
+}else if(name==&quot;Jack&quot;){
+    95
+}else if(name==&quot;Lily&quot;){
+    100
+}else{
+    0
+}
+</code></pre> 
+<p>当你的执行逻辑只有一行代码时，{}可以省略</p> 
+<p>可作类型匹配</p> 
+<pre aria-label="Kotlin 代码，可横向滚动" tabindex="0"><code class="language-kotlin">fun checkNumber(num:Number){
+    when(num){
+        is Int-&gt;println(&quot;number is Int&quot;)
+        is Double-&gt;println(&quot;number is Double&quot;)
+        else -&gt;println(&quot;number not support&quot;)
+    }
+}
+fun main() {
+    val num=10L
+    checkNumber(num)
+}</code></pre> 
+<p>如果不在when语句中传入参数</p> 
+<pre aria-label="Kotlin 代码，可横向滚动" tabindex="0"><code class="language-kotlin">fun getScore(name:String)=when{
+    name==&quot;Tom&quot;-&gt;86
+    name==&quot;Jim&quot;-&gt;77
+    name==&quot;Jack&quot;-&gt;95
+    name==&quot;Lily&quot;-&gt;100
+    else-&gt;0
+}</code></pre> 
+<p>有些场景必须使用这种写法才能实现</p> 
+<pre aria-label="Kotlin 代码，可横向滚动" tabindex="0"><code class="language-kotlin">fun getScore(name:String)=when{
+    name.startsWith(&quot;Tom&quot;)-&gt;86
+    name==&quot;Jim&quot;-&gt;77
+    name==&quot;Jack&quot;-&gt;95
+    name==&quot;Lily&quot;-&gt;100
+    else-&gt;0
+}</code></pre> 
+<h2 id="post-section-9">循环语句</h2> 
+<p>while循环和Java、C++或其他任何主流编程语言的用法基本相同，for循环会有差别。以下讨论for循环：</p> 
+<p>0..10表示[0,10]</p> 
+<pre aria-label="Kotlin 代码，可横向滚动" tabindex="0"><code class="language-kotlin">fun main() {
+    val range=0..10
+   for(i in range){
+       println(i)
+   }
+}</code></pre> 
+<p>0 until 10，表示[0,10)</p> 
+<p>step 2，每次执行循环在区间范围内递增2</p> 
+<p>10 downTo 1,[10,1]降序区间</p> 
+<pre aria-label="Kotlin 代码，可横向滚动" tabindex="0"><code class="language-kotlin">fun main() {
+    for (i in 0 until 10 step 2){
+        println(i)
+    }
+    for (i in 10 downTo 1){
+        println(i)
+    }
+}</code></pre> 
+<h2 id="post-section-10">类与对象</h2> 
+<pre aria-label="Kotlin 代码，可横向滚动" tabindex="0"><code class="language-kotlin">class Person{
+    var name=&quot;&quot;
+    var age=0
+    
+    fun eat(){
+        println(name+&quot; is eating. He is &quot;+age+&quot; years old.&quot;)
+    }
+}
+fun main() {
+    val p=Person()
+    p.name=&quot;Jack&quot;
+    p.age=19
+    p.eat()
+}</code></pre> 
+<h2 id="post-section-11">继承</h2> 
+<p>两件事：</p> 
+<p>一、在父类前加open关键字，使其允许被继承</p> 
+<p>二、让子类继承父类，使用:作为继承关键字</p> 
+<pre aria-label="Kotlin 代码，可横向滚动" tabindex="0"><code class="language-kotlin">open class Person{
+    var name=&quot;&quot;
+    var age=0
+    
+    fun eat(){
+        println(name+&quot; is eating. He is &quot;+age+&quot; years old.&quot;)
+    }
+}
+
+class Student:Person(){
+    var sno=&quot;&quot;
+    var grade=0
+}
+fun main() {
+    val p=Student()
+    p.name=&quot;Jack&quot;
+    p.age=19
+    p.eat()
+}</code></pre> 
+<h2 id="post-section-12">构造</h2> 
+<p>主构造就是初始化，在初始化类的时候传入参数。如果想对传入的参数进行操作，可用init结构体。</p> 
+<pre aria-label="Kotlin 代码，可横向滚动" tabindex="0"><code class="language-kotlin">open class Person(){
+    var name=&quot;&quot;
+    var age=0
+}
+
+class Student(val sno:String,val grade:Int):Person(){
+    init{
+        println(&quot;sno is &quot;+sno)
+        println(&quot;grade is &quot;+grade)
+    }
+}
+
+fun main() {
+    val p=Student(&quot;a123&quot;,5)
+}</code></pre> 
+<p>Person类后面的空括号表示要去调用Person类中无参的构造函数。如果Person类具有主构造函数，则Person类没有无参构造函数，那么则Student类必须调用Person类的主构造函数，写法如下：</p> 
+<pre aria-label="Kotlin 代码，可横向滚动" tabindex="0"><code class="language-kotlin">open class Person(val name:String,val age:Int){ 
+}
+
+class Student(val sno:String,val grade:Int,name:String,age:Int):
+    Person(name,age){
+}
+
+fun main() {
+    val p=Student(&quot;a123&quot;,5,&quot;Jack&quot;,19)
+}</code></pre> 
+<p>次构造：</p> 
+<pre aria-label="Kotlin 代码，可横向滚动" tabindex="0"><code class="language-kotlin">class Student(val sno:String,val grade:Int,name:String,age:Int):
+    Person(name,age){
+        constructor(name:String,age:Int):this(&quot;&quot;,0,name,age){
+            
+        }
+        constructor():this(&quot;&quot;,0){
+        }
+}
+
+fun main() {
+    val student1=Student()
+    val student2=Student(&quot;Jack&quot;,19)
+    val student3=Student(&quot;a123&quot;,5,&quot;Jack&quot;,19)
+}</code></pre> 
+<p>类中只有次构造函数，没有主构造函数，无需调用Person的无参构造函数，所以继承Person类的时候不需要加括号。</p> 
+<pre aria-label="Kotlin 代码，可横向滚动" tabindex="0"><code class="language-kotlin">open class Person(val name:String,val age:Int){ 
+}
+
+class Student:Person{
+        constructor(name:String,age:Int):super(name,age){
+        }
+}
+
+fun main() {
+    val student1=Student(&quot;Jack&quot;,19)
+}</code></pre> 
+<h2 id="post-section-13">接口</h2> 
+<p><a href="https://book.kotlincn.net/text/interfaces.html" target="_blank" rel="noopener noreferrer">接口 · Kotlin 官方文档 中文版 (kotlincn.net)</a></p> 
+<blockquote> 
+ <p>Kotlin 的接口可以既包含抽象方法的声明也包含实现。与抽象类不同的是，接口无法保存状态。它可以有属性但必须声明为抽象或提供访问器实现。</p> 
+</blockquote> 
+<pre aria-label="Kotlin 代码，可横向滚动" tabindex="0"><code class="language-kotlin">interface Study{
+    fun readBooks()
+    fun doHomework()
+}
+
+class Student(name:String,age:Int):Person(name,age),Study{
+    override fun readBooks(){
+        println(name+&quot; is reading.&quot;)
+    }
+    override fun doHomework(){
+        println(name+&quot; is doing homework.&quot;)
+    }
+}
+
+open class Person(val name:String,val age:Int){
+}
+
+fun main() {
+    val student=Student(&quot;Jack&quot;,19)
+    doStudy(student)
+  }  
+
+fun doStudy(study:Study){
+    study.readBooks()
+    study.doHomework()
+}</code></pre> 
+<p>在Study接口中doHomework()函数中加结构体，为默认实现，即删除在Student类中doHomework函数后，调用此函数会运行接口内定义的实现。</p> 
+<pre aria-label="Kotlin 代码，可横向滚动" tabindex="0"><code class="language-kotlin">interface Study{
+    fun readBooks()
+    fun doHomework(){
+        println(&quot;do homework default implementation.&quot;)
+    }
+}
+
+class Student(name:String,age:Int):Person(name,age),Study{
+    override fun readBooks(){
+        println(name+&quot; is reading.&quot;)
+    }
+}
+
+open class Person(val name:String,val age:Int){
+}
+
+fun main() {
+    val student=Student(&quot;Jack&quot;,19)
+    doStudy(student)
+  }  
+
+fun doStudy(study:Study){
+    study.readBooks()
+    study.doHomework()
+}</code></pre> 
+<h2 id="post-section-14">函数的可见性修饰符</h2> 
+<p><a href="images/kotlin-first-line-notes/visibility-modifiers.png" target="_blank" rel="noopener" aria-label="查看Java 与 Kotlin 函数可见性修饰符对照表原图"><img src="images/kotlin-first-line-notes/visibility-modifiers.png" alt="Java 与 Kotlin 函数可见性修饰符对照表" width="1010" height="281" loading="lazy"></a></p> 
+<h2 id="post-section-15"> 数据类</h2> 
+<pre aria-label="Kotlin 代码，可横向滚动" tabindex="0"><code class="language-kotlin">data class Cellphone(val brand:String,val price:Double)</code></pre> 
+<p>测试</p> 
+<pre aria-label="Kotlin 代码，可横向滚动" tabindex="0"><code class="language-kotlin">fun main() {
+    val cellphone1=Cellphone(&quot;Samsung&quot;,1299.99)
+    val cellphone2=Cellphone(&quot;Samsung&quot;,1299.99)
+    println(cellphone1)
+    println(&quot;cellphone 1 equals cellphone2 &quot;+(cellphone1==cellphone2))
+  }  
+</code></pre> 
+<h2 id="post-section-16">单例类</h2> 
+<p>如果希望某个类在全局最多拥有一个实例，使用单例模式。Kotlin特有的单例类，具有单例模式。</p> 
+<pre aria-label="Kotlin 代码，可横向滚动" tabindex="0"><code class="language-kotlin">object Singleton{
+    fun singletonTest(){
+        println(&quot;singletonTest is called.&quot;)
+    }
+}
+
+fun main() {
+    Singleton.singletonTest()
+  }  </code></pre> 
+<h2 id="post-section-17">List、set、map</h2> 
+<p>list是有序集合。set是无序集合。map就是map集合。初始化方法：</p> 
+<pre aria-label="Kotlin 代码，可横向滚动" tabindex="0"><code class="language-kotlin">fun main() {
+    val list1=ArrayList&lt;String&gt;()
+    list1.add(&quot;Apple&quot;)
+    list1.add(&quot;Banna&quot;)
+    
+    val list2=listOf(&quot;Apple&quot;,&quot;Banna&quot;)
+    
+    val list3=mutableListOf(&quot;Apple&quot;,&quot;Banna&quot;)
+     list3.add(&quot;Watermelon&quot;)
+     
+    val set1 =setOf(&quot;Apple&quot;,&quot;Banna&quot;)
+    
+    val set2=mutableSetOf(&quot;Apple&quot;,&quot;Banna&quot;)
+    set2.add(&quot;Watermelon&quot;)
+    
+    val map1=HashMap&lt;String,Int&gt;()
+    map1.put(&quot;Apple&quot;,1)
+    map1[&quot;Banana&quot;]=2
+    
+    val map2=mapOf(&quot;Apple&quot; to 1,&quot;Banana&quot; to 2)
+    
+    for (fruit in set2){
+        println(fruit)
+    }
+    
+    for ((fruit,number) in map2){
+        println(&quot;fruit is &quot;+fruit+&quot; ,number is &quot;+number)
+    }
+  }  
+</code></pre> 
+<h2 id="post-section-18">lambda表达式</h2> 
+<p>在水果集合中找到单词最长的水果</p> 
+<pre aria-label="Kotlin 代码，可横向滚动" tabindex="0"><code class="language-kotlin">fun main() {
+	val list=listOf(&quot;Apple&quot;,&quot;Banana&quot;)
+    var maxLengthFruit=&quot;&quot;
+    for (fruit in list){
+        if(fruit.length&gt;maxLengthFruit.length){
+            maxLengthFruit=fruit
+        }
+    }
+    println(&quot;max length fruit is &quot;+maxLengthFruit)
+} </code></pre> 
+<p>lambda表达式语法结构：</p> 
+<p>{参数名1：参数类型，参数名2：参数类型 -&gt; 结构体}</p> 
+<pre aria-label="Kotlin 代码，可横向滚动" tabindex="0"><code class="language-kotlin">var maxLengthFruit=list.maxBy({fruit:String-&gt;fruit.length})</code></pre> 
+<p>当Lambda参数是函数最后一个参数时可：</p> 
+<pre aria-label="Kotlin 代码，可横向滚动" tabindex="0"><code class="language-kotlin">var maxLengthFruit=list.maxBy()it:String-&gt;fruit.length}</code></pre> 
+<p>当Lambda参数是函数唯一一个参数：</p> 
+<pre aria-label="Kotlin 代码，可横向滚动" tabindex="0"><code class="language-kotlin">var maxLengthFruit=list.maxBy{fruit:String-&gt;fruit.length}</code></pre> 
+<p>不声明参数类型：</p> 
+<pre aria-label="Kotlin 代码，可横向滚动" tabindex="0"><code class="language-kotlin">var maxLengthFruit=list.maxBy{fruit-&gt;fruit.length}</code></pre> 
+<p>当Lambda表达式的参数列表中只有一个参数时，也不必声明参数名，可以使用it关键字来代替：</p> 
+<pre aria-label="Kotlin 代码，可横向滚动" tabindex="0"><code class="language-kotlin">var maxLengthFruit=list.maxBy{it.length}</code></pre> 
+<p>举例：若希望所有的水果名都变成大写模式：</p> 
+<pre aria-label="Kotlin 代码，可横向滚动" tabindex="0"><code class="language-kotlin">fun main() {
+	val list=listOf(&quot;Apple&quot;,&quot;Banana&quot;)
+    val newList=list.map{it.toUpperCase()}
+    for (fruit in newList){
+        println(fruit)
+    } 
+}  </code></pre> 
+<h2 id="post-section-19">filter函数</h2> 
+<pre aria-label="Kotlin 代码，可横向滚动" tabindex="0"><code class="language-kotlin">val newList=list.filter{it.length&lt;=5}.map{it.toUpperCase()}</code></pre> 
+<h2 id="post-section-20">any和all</h2> 
+<p>any：存在一个满足条件为真</p> 
+<p>all：所有的都满足条件为真</p> 
+<pre aria-label="Kotlin 代码，可横向滚动" tabindex="0"><code class="language-kotlin">fun main() {
+	val list=listOf(&quot;Apple&quot;,&quot;Banana&quot;)
+    val anyResult=list.any{it.length&lt;=5}
+    val allResult=list.all{it.length&lt;=5}
+    println(&quot;anyResult is &quot;+anyResult+&quot; , allResult is &quot;+allResult)
+}  
+</code></pre> 
+<h2 id="post-section-21">可空类型</h2> 
+<p>String不可空，String?可空，其他类可类推。</p> 
+<p>防空指针异常</p> 
+<pre aria-label="Kotlin 代码，可横向滚动" tabindex="0"><code class="language-kotlin">fun doStudy(study:Study?){
+    if(study!=null){
+        study.readBooks()
+        study.doHomework()
+    }
+}</code></pre> 
+<h2 id="post-section-22">判空辅助工具</h2> 
+<p>?.操作符</p> 
+<pre aria-label="Kotlin 代码，可横向滚动" tabindex="0"><code class="language-kotlin">    if(study!=null){
+        a.doSomething()
+    }</code></pre> 
+<p>等效于</p> 
+<pre aria-label="Kotlin 代码，可横向滚动" tabindex="0"><code class="language-kotlin">a?.doSomething()</code></pre> 
+<p>则doStudy()可改写为</p> 
+<pre aria-label="Kotlin 代码，可横向滚动" tabindex="0"><code class="language-kotlin">fun doStudy(study:Study?){
+    study?.readBooks()
+    study?.doHomework()
+}</code></pre> 
+<p>?:操作符</p> 
+<pre aria-label="Kotlin 代码，可横向滚动" tabindex="0"><code class="language-kotlin">val c=a?:b</code></pre> 
+<p>非空断言工具：在对象后面加上!!</p> 
+<p>let函数：</p> 
+<p>.?操作符表示对象为空时什么都不做，对象不为空就调用let函数</p> 
+<pre aria-label="Kotlin 代码，可横向滚动" tabindex="0"><code class="language-kotlin">fun doStudy(study:Study?){
+    study?.let{stu-&gt;
+    stu.readBooks()
+    stu.doHomework()
+    }
+}</code></pre> 
+<p>用it关键字化简</p> 
+<pre aria-label="Kotlin 代码，可横向滚动" tabindex="0"><code class="language-kotlin">fun doStudy(study:Study?){
+    study?.let{
+    it.readBooks()
+    it.doHomework()
+    }
+}</code></pre> 
+<p>let函数可以处理全局变量的判空问题，if不行。</p> 
+<h2 id="post-section-23">字符串内嵌表达式</h2> 
+<pre aria-label="Kotlin 代码，可横向滚动" tabindex="0"><code class="language-kotlin">&quot;hello,${obj.name}.nice to meet you!&quot;</code></pre> 
+<p>当表达式中仅有一个变量</p> 
+<pre aria-label="Kotlin 代码，可横向滚动" tabindex="0"><code class="language-kotlin">&quot;hello,$name. nice to meet you!&quot;</code></pre> 
+<p>例</p> 
+<pre aria-label="Kotlin 代码，可横向滚动" tabindex="0"><code class="language-kotlin">fun main() {
+   var brand=&quot;Samsung&quot;
+    var price=1299.99
+    println(&quot;Cellphone(brand=$brand,price=$price)&quot;)
+} </code></pre> 
+<h2 id="post-section-24">函数的参数默认值</h2> 
+<pre aria-label="Kotlin 代码，可横向滚动" tabindex="0"><code class="language-kotlin">fun printParams(num:Int,str:String=&quot;hello&quot;){
+    println(&quot;num is $num, str is $str&quot;)
+}
+
+fun main() {
+   printParams(123)
+} </code></pre> 
+<p>通过键值对传参</p> 
+<pre aria-label="Kotlin 代码，可横向滚动" tabindex="0"><code class="language-kotlin">fun printParams(str:String=&quot;hello&quot;,num:Int){
+    println(&quot;num is $num, str is $str&quot;)
+}
+
+fun main() {
+   printParams(num=123)
+} </code></pre> 
+<p>替代构造函数作用</p> 
+<pre aria-label="Kotlin 代码，可横向滚动" tabindex="0"><code class="language-kotlin">class Student(val sno:String=&quot;&quot;,val grade:Int=0,name:String=&quot;&quot;,age:Int=0):
+    Person(name,age){
+}</code></pre>
+        </div>
+      </article>
+    </div>
+    <p class="back-link"><a href="article-4.html">返回编程语言</a></p>
+  </main>
+  <footer>HPC2H2</footer>
+</body>
+</html>

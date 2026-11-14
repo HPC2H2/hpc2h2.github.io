@@ -1,5 +1,8 @@
 ---
-const { title, date, updated, collection, collectionUrl, collectionId } = Astro.props.frontmatter;
+const { title, date, updated, collection, collectionUrl, collectionId, category, categoryUrl, authorRole = '作者' } = Astro.props.frontmatter;
+const listName = category || collection;
+const listUrl = categoryUrl || collectionUrl;
+const listCollectionId = categoryUrl ? undefined : collectionId;
 const [year, month, day] = date.split('-').map(Number);
 const displayDate = `${year}年${month}月${day}日`;
 const displayUpdated = updated
@@ -24,18 +27,18 @@ const displayUpdated = updated
     </div>
     <nav aria-label="合集导航" data-site-nav></nav>
   </header>
-  <p class="breadcrumb"><a href="index.html">首页</a> &gt; <a href={collectionUrl} data-collection-name={collectionId}>{collection}</a> &gt; {title}</p>
+  <p class="breadcrumb"><a href="index.html">首页</a> &gt; <a href={collectionUrl} data-collection-name={collectionId}>{collection}</a> &gt; {categoryUrl && <><a href={categoryUrl}>{category}</a> &gt; </>}{title}</p>
   <main class="thread">
-    <div class="thread-heading"><h1>{title}</h1><a href={collectionUrl}>返回列表</a></div>
+    <div class="thread-heading"><h1>{title}</h1><a href={listUrl}>返回列表</a></div>
     <div class="post">
-      <aside class="post-author" aria-label="作者"><strong>HPC2H2</strong><span>作者</span></aside>
+      <aside class="post-author" aria-label={authorRole}><strong>HPC2H2</strong><span>{authorRole}</span></aside>
       <article class="post-body markdown-post" aria-label={title}>
         <p class="publish-date">发布时间：<time datetime={date}>{displayDate}</time></p>
         {updated && <p class="publish-date">修改日期：<time datetime={updated}>{displayUpdated}</time></p>}
         <slot />
       </article>
     </div>
-    <p class="back-link"><a href={collectionUrl} data-collection-name={collectionId} data-prefix="返回">返回{collection}</a></p>
+    <p class="back-link"><a href={listUrl} data-collection-name={listCollectionId} data-prefix="返回">返回{listName}</a></p>
   </main>
   <footer>HPC2H2</footer>
 </body>
