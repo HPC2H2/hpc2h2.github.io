@@ -1,0 +1,128 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Frequency control: concise worked notes · HPC2H2</title>
+    <link rel="stylesheet" href="style.css?v=20261105-refined-ice">
+    <script src="site-data.js?v=20261105-refined-ice" defer></script>
+  <script src="site.js?v=20261105-refined-ice" defer></script>
+    <style>
+.ee505-note{line-height:1.65;overflow-wrap:normal}
+.ee505-note section{margin-bottom:36px;padding-bottom:24px;border-bottom:1px solid #ccc}
+.ee505-note h2{font-size:22px;margin:0 0 18px;line-height:1.4}
+.ee505-note h3{font-size:17px;margin:24px 0 10px}
+.ee505-note p{margin:10px 0}
+.ee505-note .equation{font:18px/1.85 Cambria,"Times New Roman",serif;overflow-x:auto;white-space:nowrap;margin:14px 0;padding:4px 0}
+.ee505-note .table-wrap{overflow-x:auto;margin:16px 0;max-width:100%}
+.ee505-note table{width:100%;border-collapse:collapse;font-size:14px;line-height:1.5;text-align:left}
+.ee505-note th,.ee505-note td{border:1px solid #bbb;padding:8px;vertical-align:top}
+.ee505-note .result{margin:22px 0}
+.ee505-note .matrix{display:inline-grid;grid-template-columns:repeat(var(--cols),2.5em);text-align:center;border-left:2px solid;border-right:2px solid;vertical-align:middle;padding:2px 7px;line-height:1.65}
+@media print{body{width:auto;margin:0}header,.breadcrumb,.post-author,.back-link,.thread-heading>a,footer{display:none}.thread{border:0}.thread-heading{background:none}.post{display:block}.post-body{padding:0}.ee505-note .equation{white-space:normal;font-size:11pt}.ee505-note .table-wrap{overflow:visible}.ee505-note table{font-size:9pt}tr,.result{break-inside:avoid}h2,h3{break-after:avoid}}
+    </style>
+  </head>
+  <body>
+    <header>
+      <div class="masthead"><a class="site-name" href="index.html">HPC2H2</a>
+      <span class="site-description">技术博客</span></div>
+      <nav aria-label="合集导航" data-site-nav></nav>
+    </header>
+    <p class="breadcrumb"><a href="index.html">首页</a> &gt; <a href="collection-2.html">电气与控制</a> &gt; <a href="power-system-control.html">电力系统运行与控制</a> &gt; Frequency control: concise worked notes</p>
+    <main class="thread">
+      <div class="thread-heading"><h1>Frequency control: concise worked notes</h1><a href="power-system-control.html">Back to list</a></div>
+      <div class="post">
+        <aside class="post-author" aria-label="Author"><strong>HPC2H2</strong><span>Author</span></aside>
+        <article class="post-body ee505-note" aria-label="Frequency control: concise worked notes">
+
+          <div lang="en">
+            <section id="control-types">
+              <h2>1. Choose the control model</h2>
+              <div class="table-wrap"><table>
+                <thead><tr><th>Question wording</th><th>Steady-state calculation</th></tr></thead>
+                <tbody>
+                  <tr><td><b>No speed control</b><br>No governor or supplementary response</td><td>Δf = −ΔP<sub>L</sub>/D</td></tr>
+                  <tr><td><b>No supplementary control</b><br>Primary governor control remains active</td><td>Δf = −ΣΔP<sub>L</sub>/Σ(K + D)</td></tr>
+                  <tr><td><b>Supplementary control / AGC</b></td><td>With stable, effective control and sufficient capacity in both interconnected areas:<br>Δf = 0; tie-line power returns to schedule.</td></tr>
+                  <tr><td><b>Reserve exhausted</b></td><td>Fix the saturated area's generation at its limit. Use the other area's ACE = 0 and power balance.</td></tr>
+                  <tr><td><b>Tie-line tripped</b></td><td>Actual interchange is zero. Solve each island separately; frequencies may differ.</td></tr>
+                </tbody>
+              </table></div>
+              <p>The first two formulas apply to load disturbances, neglecting losses and response limits. A load increase gives ΔP<sub>L</sub> &gt; 0; a load trip gives ΔP<sub>L</sub> &lt; 0. Final frequency is f = f₀ + Δf.</p>
+              <div class="equation">K = 1/R = P<sub>rated</sub>/(r f₀), &nbsp; D = dP<sub>load,base</sub>/f₀</div>
+              <p>K and D are in MW/Hz. For 5% droop, r = 0.05. If load changes 1.5% per 1% frequency change, d = 1.5. Use the specified load base; the load-trip examples below use the remaining load.</p>
+              <p>Take P₁₂ &gt; 0 for export from Area 1 to Area 2. Then ΔP₁₂ = actual interchange − scheduled interchange. Importing 1,000 MW means P₁₂ = −1,000 MW. Each independent contingency starts from the original operating condition.</p>
+            </section>
+
+            <section id="no-speed-control" class="problem">
+              <h2>2. Single area: no speed control</h2>
+              <h3>Question</h3>
+              <p>A 60 Hz system supplies 1,260 MW. Load changes 1.5% per 1% frequency change. A 60 MW load is tripped. With no governor or supplementary response, find the final frequency.</p>
+              <h3>Solution</h3>
+              <div class="equation">ΔP<sub>L</sub> = −60 MW<br>D = 1.5 × (1,260 − 60)/60 = 30 MW/Hz<br>Δf = −(−60)/30 = +2 Hz<br>f = 60 + 2 = <b>62 Hz</b></div>
+              <p>Generation remains unchanged. The frequency increase raises the remaining load by 30 × 2 = 60 MW, absorbing the surplus.</p>
+              <div class="result"><b>With primary control instead:</b> if K = 400 MW/Hz, Δf = 60/(400 + 30) = 0.139535 Hz, so f = <b>60.139535 Hz</b>.</div>
+            </section>
+
+            <section id="primary-control" class="problem">
+              <h2>3. Two areas: no supplementary control</h2>
+              <h3>Question</h3>
+              <p>Two areas operate at 60 Hz. Area 1 imports 1,000 MW from Area 2. Each area has 1,000 MW of spinning reserve. All participating generators have 5% droop; load changes 1% per 1% frequency change. A 1,000 MW load in Area 1 is tripped. Find the final frequency, generation, loads and interchange.</p>
+              <div class="table-wrap"><table><thead><tr><th>Initial condition (MW)</th><th>Area 1</th><th>Area 2</th></tr></thead><tbody><tr><td>Load</td><td>20,000</td><td>40,000</td></tr><tr><td>Generation</td><td>19,000</td><td>41,000</td></tr><tr><td>Online rated capacity</td><td>20,000</td><td>42,000</td></tr></tbody></table></div>
+              <h3>1. Calculate generator and load response</h3>
+              <p>For this downward response, all online generators participate: a fully open valve can still close. Online capacity equals initial output plus reserve.</p>
+              <div class="equation">K₁ = (19,000 + 1,000)/(0.05 × 60) = 6,666.667 MW/Hz<br>K₂ = (41,000 + 1,000)/(0.05 × 60) = 14,000 MW/Hz<br>D₁ = (20,000 − 1,000)/60 = 316.667 MW/Hz<br>D₂ = 40,000/60 = 666.667 MW/Hz</div>
+              <p>The 1,000 MW added in K is reserve; the 1,000 MW subtracted in D is the tripped load.</p>
+              <h3>2. Calculate the common frequency</h3>
+              <div class="equation">Δf = −(−1,000)/(6,666.667 + 14,000 + 316.667 + 666.667)<br>= 1,000/21,650 = +0.046189 Hz<br>f₁ = f₂ = <b>60.046189 Hz</b></div>
+              <h3>3. Update generation and load</h3>
+              <div class="equation">P<sub>Gi,new</sub> = P<sub>Gi,0</sub> − KᵢΔf<br>P<sub>Li,new</sub> = P<sub>Li,0</sub> + ΔP<sub>Li</sub> + DᵢΔf</div>
+              <div class="table-wrap"><table><thead><tr><th>Final value (MW)</th><th>Area 1</th><th>Area 2</th></tr></thead><tbody><tr><td>Generation</td><td>18,692.071</td><td>40,353.349</td></tr><tr><td>Load</td><td>19,014.627</td><td>40,030.793</td></tr></tbody></table></div>
+              <div class="result"><b>Final interchange</b><p>Area 1 import = load − generation = 19,014.627 − 18,692.071 = <b>322.556 MW</b>.</p></div>
+            </section>
+
+            <section id="agc" class="problem">
+              <h2>4. AGC and exhausted reserve</h2>
+              <p>B is the frequency bias factor in MW/Hz. For two synchronous interconnected areas:</p>
+              <div class="equation">ACE₁ = B₁Δf + ΔP₁₂<br>ACE₂ = B₂Δf − ΔP₁₂</div>
+              <p>With stable, effective integral control and sufficient capacity, both ACEs become zero: frequency and scheduled interchange are restored. If an area reaches its output limit, do not force its ACE to zero.</p>
+              <h3>Question</h3>
+              <p>At 50 Hz, Area 1 has a 40,000 MW load, generates 38,000 MW and imports 2,000 MW. It loses 4,000 MW of generation and deploys all 2,000 MW of available reserve. D₁ = 1,200 MW/Hz. Area 2 retains effective AGC with sufficient capacity and B₂ = 8,000 MW/Hz. Find the final frequency and Area 1 import.</p>
+              <h3>Solution</h3>
+              <p>Let x be the <b>increase</b> in Area 1 import. Area 1 generation is fixed at its limit:</p>
+              <div class="equation">P<sub>G1</sub> = 38,000 − 4,000 + 2,000 = 36,000 MW<br>Area 2 ACE = 0: &nbsp; x = −8,000Δf<br>Area 1 balance: &nbsp; 36,000 + 2,000 + x = 40,000 + 1,200Δf<br>⇒ −8,000Δf = 2,000 + 1,200Δf<br>⇒ Δf = −2,000/9,200 = −0.217391 Hz</div>
+              <div class="result"><b>Final answer</b><p>f = <b>49.782609 Hz</b><br>Area 1 import = 2,000 − 8,000Δf = <b>3,739.130 MW</b>.</p></div>
+            </section>
+
+            <section id="tie-line-trip" class="problem">
+              <h2>5. Tie-line trip</h2>
+              <h3>Question</h3>
+              <p>Initially, both areas operate at 50 Hz and Area 1 imports 2,000 MW. B₁ = 4,000 and B₂ = 8,000 MW/Hz. The tie-line trips, but the original interchange schedules remain unchanged. Assume each island retains effective, stable AGC and sufficient capacity. Find both frequencies.</p>
+              <h3>Solution</h3>
+              <p>Actual interchange is zero. Use each area's own net export as positive: scheduled export is −2,000 MW for Area 1 and +2,000 MW for Area 2.</p>
+              <div class="equation">Area 1: &nbsp; 4,000Δf₁ + [0 − (−2,000)] = 0<br>⇒ Δf₁ = −0.5 Hz<br>Area 2: &nbsp; 8,000Δf₂ + (0 − 2,000) = 0<br>⇒ Δf₂ = +0.25 Hz</div>
+              <div class="result"><b>Final answer</b><p>f₁ = <b>49.5 Hz</b>; f₂ = <b>50.25 Hz</b>. Actual tie-line power is <b>0 MW</b>.</p></div>
+              <p>If both interchange schedules are reset to zero, both frequencies return to <b>50 Hz</b> under the same control assumptions.</p>
+            </section>
+
+            <section id="short-answers">
+              <h2>6. Control terms</h2>
+              <div class="table-wrap"><table><thead><tr><th>Term</th><th>Purpose</th></tr></thead><tbody>
+                <tr><td>Primary control</td><td>Governor response limits frequency deviation; usually leaves a steady-state offset.</td></tr>
+                <tr><td>Secondary control / AGC</td><td>Restores frequency and scheduled interchange when control and capacity permit.</td></tr>
+                <tr><td>Tertiary control</td><td>Redispatches generation and restores reserves.</td></tr>
+                <tr><td>Time control</td><td>Corrects accumulated electric-clock time error.</td></tr>
+                <tr><td>Frequency control mode</td><td>Uses frequency error only.</td></tr>
+                <tr><td>Tie-line control mode</td><td>Uses interchange error only.</td></tr>
+                <tr><td>Frozen / stopped control</td><td>Holds supplementary setpoints / stops supplementary control action.</td></tr>
+              </tbody></table></div>
+            </section>
+          </div>
+          <blockquote lang="en"><p>Based on EE505 lecture materials. Explanations and worked solutions are adapted for revision; additional practice questions are included.</p></blockquote>
+        </article>
+      </div>
+      <p class="back-link"><a href="power-system-control.html">Back to Power System Operation and Control</a></p>
+    </main>
+    <footer>HPC2H2</footer>
+  </body>
+</html>

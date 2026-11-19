@@ -393,6 +393,24 @@
       "category": "industry-knowledge.html",
       "date": "2022-10-28T17:39+08:00",
       "dateLabel": "2022-10-28 17:39"
+    },
+    {
+      "href": "ee505-frequency-control-quick-notes.html",
+      "title": "Frequency control: concise worked notes",
+      "summary": "Worked calculations for primary frequency control, AGC, exhausted reserve and tie-line trips.",
+      "section": "collection-2",
+      "category": "power-system-control.html",
+      "date": "2026-11-19",
+      "dateLabel": "2026-11-19"
+    },
+    {
+      "href": "ee505-voltage-control-quick-notes.html",
+      "title": "Voltage control: concise worked notes",
+      "summary": "Voltage and reactive-power control, two-bus power flow, capacitor output, power-factor correction and TCR calculations.",
+      "section": "collection-2",
+      "category": "power-system-control.html",
+      "date": "2026-11-19",
+      "dateLabel": "2026-11-19"
     }
   ]
 }

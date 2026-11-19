@@ -1,0 +1,123 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Voltage control: concise worked notes · HPC2H2</title>
+    <link rel="stylesheet" href="style.css?v=20261105-refined-ice">
+    <script src="site-data.js?v=20261105-refined-ice" defer></script>
+  <script src="site.js?v=20261105-refined-ice" defer></script>
+    <style>
+.ee505-note{line-height:1.65;overflow-wrap:normal}
+.ee505-note section{margin-bottom:36px;padding-bottom:24px;border-bottom:1px solid #ccc}
+.ee505-note h2{font-size:22px;margin:0 0 18px;line-height:1.4}
+.ee505-note h3{font-size:17px;margin:24px 0 10px}
+.ee505-note p{margin:10px 0}
+.ee505-note .equation{font:18px/1.85 Cambria,"Times New Roman",serif;overflow-x:auto;white-space:nowrap;margin:14px 0;padding:4px 0}
+.ee505-note .table-wrap{overflow-x:auto;margin:16px 0;max-width:100%}
+.ee505-note table{width:100%;border-collapse:collapse;font-size:14px;line-height:1.5;text-align:left}
+.ee505-note th,.ee505-note td{border:1px solid #bbb;padding:8px;vertical-align:top}
+.ee505-note .result{margin:22px 0}
+.ee505-note .matrix{display:inline-grid;grid-template-columns:repeat(var(--cols),2.5em);text-align:center;border-left:2px solid;border-right:2px solid;vertical-align:middle;padding:2px 7px;line-height:1.65}
+@media print{body{width:auto;margin:0}header,.breadcrumb,.post-author,.back-link,.thread-heading>a,footer{display:none}.thread{border:0}.thread-heading{background:none}.post{display:block}.post-body{padding:0}.ee505-note .equation{white-space:normal;font-size:11pt}.ee505-note .table-wrap{overflow:visible}.ee505-note table{font-size:9pt}tr,.result{break-inside:avoid}h2,h3{break-after:avoid}}
+    </style>
+  </head>
+  <body>
+    <header>
+      <div class="masthead"><a class="site-name" href="index.html">HPC2H2</a>
+      <span class="site-description">技术博客</span></div>
+      <nav aria-label="合集导航" data-site-nav></nav>
+    </header>
+    <p class="breadcrumb"><a href="index.html">首页</a> &gt; <a href="collection-2.html">电气与控制</a> &gt; <a href="power-system-control.html">电力系统运行与控制</a> &gt; Voltage control: concise worked notes</p>
+    <main class="thread">
+      <div class="thread-heading"><h1>Voltage control: concise worked notes</h1><a href="power-system-control.html">Back to list</a></div>
+      <div class="post">
+        <aside class="post-author" aria-label="Author"><strong>HPC2H2</strong><span>Author</span></aside>
+        <article class="post-body ee505-note" aria-label="Voltage control: concise worked notes">
+
+          <div lang="en">
+            <section id="control-model">
+              <h2>1. Choose the voltage-control action</h2>
+              <p><b>Active power mainly affects frequency; reactive power mainly affects voltage.</b> This is the usual approximation for predominantly inductive networks near normal operating conditions.</p>
+              <div class="table-wrap"><table><thead><tr><th>Condition / device</th><th>Action or purpose</th></tr></thead><tbody>
+                <tr><td>Voltage too low</td><td>Increase local reactive-power support: increase generator excitation, switch in capacitors, or use capacitive SVC output, within equipment limits.</td></tr>
+                <tr><td>Voltage too high</td><td>Reduce reactive injection or increase absorption: reduce excitation, disconnect capacitors, or switch in reactors.</td></tr>
+                <tr><td>AVR and excitation system</td><td>The AVR compares measured terminal voltage with its reference and adjusts field excitation. Increased excitation normally increases generator reactive output; the voltage effect depends on grid strength.</td></tr>
+                <tr><td>PT / PSS</td><td>The potential transformer measures terminal voltage. The power system stabilizer adds a damping signal to the excitation control.</td></tr>
+                <tr><td>Transformer tap changer</td><td>Adjusts the turns ratio to regulate voltage. The required tap direction depends on the winding and tap convention.</td></tr>
+              </tbody></table></div>
+              <p>Use <b>positive Q injection</b> for a device supplying reactive power to the grid. A device absorbing Q has negative injection. Load consumption is stated separately as positive reactive demand.</p>
+            </section>
+
+            <section id="reactive-devices">
+              <h2>2. Identify reactive-power sources and sinks</h2>
+              <div class="table-wrap"><table><thead><tr><th>Supply Q</th><th>Absorb Q</th></tr></thead><tbody>
+                <tr><td>Shunt capacitors</td><td>Shunt reactors</td></tr>
+                <tr><td>Over-excited generators</td><td>Under-excited generators</td></tr>
+                <tr><td>Cables; lightly loaded overhead lines, typically</td><td>Transformers; induction motors; heavily loaded overhead lines, typically</td></tr>
+                <tr><td>SVC in capacitive operation</td><td>SVC in inductive operation</td></tr>
+              </tbody></table></div>
+              <p><b>Generator convention:</b> an over-excited generator supplies Q and operates at lagging power factor; an under-excited generator absorbs Q and operates at leading power factor. A lagging <em>load</em> absorbs Q.</p>
+              <p><b>Why line loading matters:</b> shunt capacitance supplies Q; series inductance absorbs Q as current increases. Capacitive behaviour usually dominates at light load, and inductive absorption at heavy load.</p>
+            </section>
+
+            <section id="two-bus" class="problem">
+              <h2>3. Power flow between two buses</h2>
+              <h3>Question</h3>
+              <p>Two buses are connected by a lossless series reactance X = 0.5 pu. Calculate sending-end P₁₂ and Q₁₂ for (a) V₁ = V₂ = 1 pu, δ = 10°; (b) V₁ = 1.05 pu, V₂ = 1 pu, δ = 0°.</p>
+              <h3>1. Select the equations</h3>
+              <div class="equation">P₁₂ = (V₁V₂/X) sin δ<br>Q₁₂ = (V₁² − V₁V₂ cos δ)/X</div>
+              <p>δ = δ₁ − δ₂. Q₁₂ is reactive power entering the line at Bus 1, not necessarily the reactive power received at Bus 2. All per-unit quantities use a common base.</p>
+              <h3>2. Case (a): equal voltages, different angles</h3>
+              <div class="equation">P₁₂ = (1 × 1/0.5) sin 10° = <b>0.347296 pu</b><br>Q₁₂ = (1 − cos 10°)/0.5 = <b>0.030384 pu</b></div>
+              <p>Use degree mode for sin 10° and cos 10°. Equal voltage magnitudes do not make the exact sending-end Q zero when δ is nonzero.</p>
+              <h3>3. Case (b): different voltages, equal angles</h3>
+              <div class="equation">P₁₂ = (1.05 × 1/0.5) sin 0° = <b>0</b><br>Q₁₂ = (1.05² − 1.05 × 1)/0.5 = <b>0.105 pu</b></div>
+              <div class="result"><b>Interpretation</b><p>Angle difference mainly controls P; voltage-magnitude difference mainly controls Q.</p></div>
+              <p><b>If a small-angle approximation is requested:</b> P₁₂ ≈ (V₁V₂/X)δ and Q₁₂ ≈ V₁(V₁ − V₂)/X. Use <b>radians</b> for δ. For case (a), δ = 10π/180 = 0.174533, giving P₁₂ ≈ 0.349066 pu and Q₁₂ ≈ 0.</p>
+            </section>
+
+            <section id="capacitor" class="problem">
+              <h2>4. Capacitor output after a voltage drop</h2>
+              <h3>Practice</h3>
+              <p>A fixed shunt capacitor supplies 100 MVAr at rated voltage. Find its output at 0.9 pu voltage, with frequency unchanged.</p>
+              <h3>Solution</h3>
+              <div class="equation">Q<sub>new</sub> = Q<sub>rated</sub>(V<sub>new</sub>/V<sub>rated</sub>)²<br>= 100 × 0.9² = <b>81 MVAr</b></div>
+              <div class="result"><b>Final answer</b><p>The capacitor supplies <b>81 MVAr</b>, a <b>19%</b> reduction.</p></div>
+              <p>A fixed capacitor supplies less reactive support precisely when voltage falls. If 100 MVAr is required at 0.9 pu, the required rated output is 100/0.9² = <b>123.46 MVAr</b>.</p>
+            </section>
+
+            <section id="power-factor" class="problem">
+              <h2>5. Power-factor correction</h2>
+              <h3>Practice</h3>
+              <p>A load consumes 10 MW at 0.8 lagging power factor. Find the capacitor output required to improve the power factor to 0.95 lagging. Assume constant active power and voltage.</p>
+              <h3>1. Calculate reactive demand before and after correction</h3>
+              <div class="equation">Q = P tan[cos⁻¹(pf)]<br>Q<sub>before</sub> = 10 tan(cos⁻¹ 0.8) = 7.500 MVAr<br>Q<sub>after</sub> = 10 tan(cos⁻¹ 0.95) = 3.287 MVAr</div>
+              <h3>2. Supply the difference locally</h3>
+              <div class="equation">Q<sub>C</sub> = Q<sub>before</sub> − Q<sub>after</sub><br>= 7.500 − 3.287 = <b>4.213 MVAr</b></div>
+              <div class="result"><b>Final answer</b><p>The capacitor must supply <b>4.213 MVAr</b> at the operating voltage. Active demand remains <b>10 MW</b>; reactive demand seen by the grid falls to <b>3.287 MVAr</b>.</p></div>
+            </section>
+
+            <section id="tcr" class="problem">
+              <h2>6. TCR firing angle and SVC output</h2>
+              <h3>Practice</h3>
+              <p>A thyristor-controlled reactor has X<sub>L</sub> = 0.5 pu, firing angle α = 120° and bus voltage V = 1 pu. Calculate its fundamental reactive-power absorption.</p>
+              <h3>1. Convert the angle and calculate susceptance magnitude</h3>
+              <div class="equation">α = 120π/180 = 2π/3 rad<br>σ = 2(π − α) = 2π/3 rad<br>B<sub>L</sub> = (σ − sin σ)/(πX<sub>L</sub>)<br>= (2.094395 − 0.866025)/(π × 0.5)<br>= <b>0.782004 pu</b></div>
+              <p>B<sub>L</sub> is the positive magnitude of the inductive susceptance. Use radians throughout this formula.</p>
+              <h3>2. Calculate reactive-power absorption</h3>
+              <div class="equation">Q<sub>absorbed</sub> = V²B<sub>L</sub> = 1² × 0.782004 = <b>0.782004 pu</b></div>
+              <div class="result"><b>Final answer</b><p>The TCR absorbs <b>0.782004 pu</b>, equivalent to grid injection Q = <b>−0.782004 pu</b>.</p></div>
+              <p>If a parallel capacitor supplies 1 pu at the same voltage, the combined SVC injects 1 − 0.782004 = <b>+0.217996 pu</b>.</p>
+              <div class="table-wrap"><table><thead><tr><th>Condition</th><th>TCR behaviour</th></tr></thead><tbody><tr><td>α = 90°</td><td>Full conduction; maximum absorption.</td></tr><tr><td>α increases toward 180°</td><td>Conduction angle and reactive absorption decrease.</td></tr><tr><td>α = 180°</td><td>Blocked; zero fundamental reactive absorption.</td></tr></tbody></table></div>
+              <p><b>TCR vs TSC:</b> a TCR varies inductive absorption through its firing angle. A thyristor-switched capacitor switches capacitor groups on or off, giving discrete steps of capacitive output.</p>
+            </section>
+          </div>
+          <blockquote lang="en"><p>Based on EE505 lecture materials. Explanations and worked solutions are adapted for revision; additional practice questions are included.</p></blockquote>
+        </article>
+      </div>
+      <p class="back-link"><a href="power-system-control.html">Back to Power System Operation and Control</a></p>
+    </main>
+    <footer>HPC2H2</footer>
+  </body>
+</html>
