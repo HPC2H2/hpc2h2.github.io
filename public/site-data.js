@@ -132,6 +132,10 @@ window.siteCatalog = {
       "href": "collection-4.html",
       "items": [
         {
+          "label": "2026年11月",
+          "href": "monthly-2026-11.html"
+        },
+        {
           "label": "2026年10月",
           "href": "monthly-2026-10.html"
         }
@@ -139,6 +143,15 @@ window.siteCatalog = {
     }
   ],
   "posts": [
+    {
+      "href": "monthly-2026-11.html",
+      "title": "2026年11月",
+      "summary": "北京面试与旅行、划船机记录、杂志和大餐，还有Code Market与星露谷。",
+      "section": "collection-4",
+      "category": null,
+      "date": "2026-12-01",
+      "dateLabel": "2026年12月1日"
+    },
     {
       "href": "mathbuddy-gui-archive.html",
       "title": "MathBuddyGUI：MATLAB多功能计算器，2060行代码（更新，附详细README.md文档）",

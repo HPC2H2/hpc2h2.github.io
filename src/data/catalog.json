@@ -134,6 +134,15 @@
   ],
   "posts": [
     {
+      "href": "monthly-2026-11.html",
+      "title": "2026年11月",
+      "summary": "北京面试与旅行、划船机记录、杂志和大餐，还有Code Market与星露谷。",
+      "section": "collection-4",
+      "category": null,
+      "date": "2026-12-01",
+      "dateLabel": "2026年12月1日"
+    },
+    {
       "href": "mathbuddy-gui-archive.html",
       "title": "MathBuddyGUI：MATLAB多功能计算器，2060行代码（更新，附详细README.md文档）",
       "summary": "MATLAB 课程设计旧作：保留知乎项目介绍、交互与程序架构说明、7 张配图及完整源码，并注明约 9.7% 的原始代码由 AI 辅助生成。",
