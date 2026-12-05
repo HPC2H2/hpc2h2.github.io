@@ -144,6 +144,15 @@ window.siteCatalog = {
   ],
   "posts": [
     {
+      "href": "renesas-ra2t1-complementary-pwm-deadtime.html",
+      "title": "【瑞萨RA2T1-48PIN-V1.0评测】（3）GPT互补PWM、死区时间配置及实测",
+      "summary": "RA2T1 的 GPT 互补 PWM 与死区时间配置，使用外部按键调整频率、占空比和死区，并通过 DS100 示波器双通道观察输出波形。",
+      "section": "collection-1",
+      "category": "article-6.html",
+      "date": "2026-12-05T16:04+08:00",
+      "dateLabel": "2026-12-05 16:04"
+    },
+    {
       "href": "monthly-2026-11.html",
       "title": "2026年11月",
       "summary": "北京面试与旅行、划船机记录、杂志和大餐，还有Code Market与星露谷。",

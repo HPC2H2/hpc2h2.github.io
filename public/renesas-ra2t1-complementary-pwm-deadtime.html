@@ -1,0 +1,248 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>【瑞萨RA2T1-48PIN-V1.0评测】（3）GPT互补PWM、死区时间配置及实测 · HPC2H2</title>
+  <link rel="stylesheet" href="style.css?v=20261105-refined-ice">
+  <script src="site-data.js?v=20261105-refined-ice" defer></script>
+  <script src="site.js?v=20261105-refined-ice" defer></script>
+</head>
+<body>
+  <header>
+    <div class="masthead">
+      <a class="site-name" href="index.html">HPC2H2</a>
+      <span class="site-description">个人博客</span>
+    </div>
+    <nav aria-label="合集导航" data-site-nav></nav>
+  </header>
+  <p class="breadcrumb"><a href="index.html">首页</a> &gt; <a href="collection-1.html">电子世界</a> &gt; <a href="article-6.html">嵌入式软件</a> &gt; 【瑞萨RA2T1-48PIN-V1.0评测】（3）GPT互补PWM、死区时间配置及实测</p>
+  <main class="thread">
+    <div class="thread-heading"><h1>【瑞萨RA2T1-48PIN-V1.0评测】（3）GPT互补PWM、死区时间配置及实测</h1><a href="article-6.html">返回列表</a></div>
+    <div class="post">
+      <aside class="post-author" aria-label="作者"><strong>HPC2H2</strong><span>作者</span></aside>
+      <article class="post-body imported-note" aria-label="【瑞萨RA2T1-48PIN-V1.0评测】（3）GPT互补PWM、死区时间配置及实测">
+        <p class="publish-date">发布时间：<time datetime="2026-12-05T16:04+08:00">2026-12-05 16:04</time> · <a href="https://www.cnblogs.com/HPC2H2/p/23881504" target="_blank" rel="noopener noreferrer">博客园原文</a></p>
+        <details class="article-toc"><summary>章节目录</summary><ul><li><a href="#外部设备的设置">外部设备的设置</a></li><li><a href="#rasc的配置">RASC的配置</a></li><li><a href="#修改keil代码">修改Keil代码</a></li><li><a href="#实测环节">实测环节</a></li></ul></details>
+        <div class="note-content">
+<h2 id="外部设备的设置">外部设备的设置</h2>
+<p>按钮模块接线延续评测（2）。<br>
+引脚和按下后触发状态如下表：</p>
+<div class="imported-table-scroll" tabindex="0"><table>
+<thead>
+<tr>
+<th>按键</th>
+<th>引脚 / 排针</th>
+<th>短按</th>
+<th>长按约1秒</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>K1/K2</td>
+<td>P400 / J3-1</td>
+<td>按当前参数启动</td>
+<td>恢复默认参数并启动</td>
+</tr>
+<tr>
+<td>K3</td>
+<td>P402 / J3-4</td>
+<td>死区0.5μs</td>
+<td>死区0.25μs</td>
+</tr>
+<tr>
+<td>K4</td>
+<td>P403 / J3-5</td>
+<td>死区1μs</td>
+<td>死区0.75μs</td>
+</tr>
+<tr>
+<td>K5</td>
+<td>P407 / J3-12</td>
+<td>死区2μs</td>
+<td>死区1.5μs</td>
+</tr>
+<tr>
+<td>K6</td>
+<td>P408 / J3-11</td>
+<td>循环切换占空比指令</td>
+<td>启动动态占空比实验</td>
+</tr>
+<tr>
+<td>K7</td>
+<td>P409 / J3-10</td>
+<td>循环切换频率</td>
+<td>恢复20kHz</td>
+</tr>
+<tr>
+<td>K8</td>
+<td>P207 / J3-17</td>
+<td>停止输出</td>
+<td>停止输出</td>
+</tr>
+</tbody>
+</table></div>
+<p>沿用DS100手持式示波器，进行双通道PWM测量，有运行指示灯指示PWM输出状态。</p>
+<div class="imported-table-scroll" tabindex="0"><table>
+<thead>
+<tr>
+<th>功能</th>
+<th>MCU引脚</th>
+<th>板上位置</th>
+<th>连接方式</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>PWM A</td>
+<td>P111 / GTIOC1A</td>
+<td>J4-4</td>
+<td>DS100 通道A（CHA）</td>
+</tr>
+<tr>
+<td>PWM B</td>
+<td>P112 / GTIOC1B</td>
+<td>J4-5</td>
+<td>DS100 通道B（CHB）</td>
+</tr>
+<tr>
+<td>公共地</td>
+<td>GND</td>
+<td>J4-7</td>
+<td>两个探头地夹</td>
+</tr>
+<tr>
+<td>运行指示</td>
+<td>P914</td>
+<td>J3-14 / LED2</td>
+<td>运行时亮，停止时灭</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="rasc的配置">RASC的配置</h2>
+<h3 id="clocks">Clocks</h3>
+<p>保持上一篇的时钟配置：HOCO和ICLK为48MHz，PCLKD为24MHz。GPT分频为1，因此本次计数时钟为标称24MHz。程序通过 R_FSP_SystemClockHzGet() 获取PCLKD，运行时按读取值计算计数。</p>
+<h3 id="pins">Pins</h3>
+<p>P111、P112先配置为GPIO Output Low。程序完成GPT初始化和寄存器检查后，才切换为GPT1外设功能。停止时先将两路切回GPIO并输出低电平，再停止和关闭驱动。<br>
+按键输入保留上拉，P914保留输出模式；P108的SWDIO和P300的SWCLK功能保留。ADC配置可以保留，但本篇程序不启动ADC。</p>
+<h3 id="stacks">Stacks</h3>
+<p>移除上一篇独立的 g_timer_pwm 实例，添加：<br>
+Timers → Three-Phase Complementary PWM (r_gpt_three_phase)<br>
+这里需要注意，FSP 6.6.0有独立的“Three-Phase Complementary PWM”栈。普通“Three-Phase PWM”栈的模式列表不同，应选择带Complementary的这一项。<br>
+三相实例命名为 g_three_phase0，三个下属GPT分别使用GPT0、GPT1、GPT2。本篇只测GPT1的A/B输出。</p>
+<div class="imported-table-scroll" tabindex="0"><table>
+<thead>
+<tr>
+<th>参数</th>
+<th>配置</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>U / V / W</td>
+<td>GPT0 / GPT1 / GPT2</td>
+</tr>
+<tr>
+<td>Mode</td>
+<td>Triangle-Wave Symmetric Complementary PWM (Mode 2)</td>
+</tr>
+<tr>
+<td>Buffer Mode</td>
+<td>Single Buffer</td>
+</tr>
+<tr>
+<td>Period</td>
+<td>50μs，即20kHz</td>
+</tr>
+<tr>
+<td>Duty</td>
+<td>50%</td>
+</tr>
+<tr>
+<td>Dead Time Count Up</td>
+<td>24 counts</td>
+</tr>
+<tr>
+<td>Dead Time Count Down</td>
+<td>0，本次GPT16配置使用GTDVU</td>
+</tr>
+<tr>
+<td>GTIOCA / GTIOCB</td>
+<td>Enabled；初始和停止电平低</td>
+</tr>
+<tr>
+<td>Output Polarity</td>
+<td>Normal</td>
+</tr>
+<tr>
+<td>Pin Output Support</td>
+<td>Enabled with Extra Features</td>
+</tr>
+<tr>
+<td>Parameter Checking</td>
+<td>GPT和三相驱动均Enabled</td>
+</tr>
+<tr>
+<td>GPT Interrupt</td>
+<td>Disabled</td>
+</tr>
+</tbody>
+</table></div>
+<p>本次使用中心对齐的三角波计数，一个完整周期包含上数和下数。因此：</p>
+<p>周期计数 = GPT计数时钟 / (2 × PWM频率)<br>
+比较计数 = 周期计数 × 占空比指令<br>
+死区计数 = GPT计数时钟 × 死区时间</p>
+<p>20kHz：24MHz / (2 × 20kHz) = 600<br>
+50%：600 × 50% = 300<br>
+1μs：24MHz × 1μs = 24</p>
+<h2 id="修改keil代码">修改Keil代码</h2>
+<p>本篇使用官方 r_gpt_three_phase 驱动。频率、死区和占空比采用不同的更新方式：</p>
+<div class="imported-table-scroll" tabindex="0"><table>
+<thead>
+<tr>
+<th>操作</th>
+<th>程序处理</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>改变频率或死区</td>
+<td>校验参数，输出置低，Stop/Close，修改RAM配置，再Open/Reset/Start</td>
+</tr>
+<tr>
+<td>改变运行中的占空比</td>
+<td>调用DutyCycleSet，通过比较寄存器缓冲更新，计数器保持运行</td>
+</tr>
+<tr>
+<td>K8停止</td>
+<td>退出动态模式，P111/P112置低，停止并关闭驱动</td>
+</tr>
+</tbody>
+</table></div>
+<p>RASC 生成的配置是只读模板。为了通过按键调整频率和死区，程序将相关配置复制到可修改的 RAM 中，并让各层配置指针指向这些副本。由于驱动初始化后还会继续引用配置，副本使用静态变量保存，保证函数返回后仍然有效。修改频率或死区时，程序先停止并关闭驱动，再用更新后的配置重新初始化。</p>
+<p>动态实验由SysTick提供1ms时基，前台循环在25%和75%之间切换，通过 R_GPT_THREE_PHASE_DutyCycleSet() 写入缓冲。</p>
+<p>另一个需要处理的问题是参数范围。本篇按以下条件拒绝非法组合：</p>
+<p>0 &lt; deadtime &lt; compare &lt; period - deadtime<br>
+例如50kHz、2μs时，period=240、deadtime=48。如果选择10%指令，compare=24，小于死区；90%指令的compare=216，也超过允许的上界。因此这两个组合会被拒绝，保留此前输出，同时增加 g_reject_count。</p>
+<p>文中的占空比指令表示compare/period。</p>
+<h2 id="实测环节">实测环节</h2>
+<p>K1（K4） 长按1s：死区1us<br>
+<a class="imported-image-link" href="images/renesas-ra2t1-complementary-pwm-deadtime/image-01.png" target="_blank" rel="noopener noreferrer" aria-label="查看原图"><img src="images/renesas-ra2t1-complementary-pwm-deadtime/image-01.png" alt="互补 PWM 在 1 微秒死区设置下的双通道波形" width="480" height="320" loading="lazy" decoding="async"></a><br>
+<a class="imported-image-link" href="images/renesas-ra2t1-complementary-pwm-deadtime/image-02.png" target="_blank" rel="noopener noreferrer" aria-label="查看原图"><img src="images/renesas-ra2t1-complementary-pwm-deadtime/image-02.png" alt="1 微秒死区设置下的波形细节" width="480" height="320" loading="lazy" decoding="async"></a></p>
+<p>切换CHA-上为CHA-下 触发，波形对称<br>
+<a class="imported-image-link" href="images/renesas-ra2t1-complementary-pwm-deadtime/image-03.png" target="_blank" rel="noopener noreferrer" aria-label="查看原图"><img src="images/renesas-ra2t1-complementary-pwm-deadtime/image-03.png" alt="切换为下降沿触发后的互补 PWM 波形" width="480" height="320" loading="lazy" decoding="async"></a><br>
+K3 短按，死区0.5us<br>
+<a class="imported-image-link" href="images/renesas-ra2t1-complementary-pwm-deadtime/image-04.png" target="_blank" rel="noopener noreferrer" aria-label="查看原图"><img src="images/renesas-ra2t1-complementary-pwm-deadtime/image-04.png" alt="0.5 微秒死区设置下的双通道波形" width="480" height="320" loading="lazy" decoding="async"></a><br>
+K5短按，死区2us<br>
+<a class="imported-image-link" href="images/renesas-ra2t1-complementary-pwm-deadtime/image-05.png" target="_blank" rel="noopener noreferrer" aria-label="查看原图"><img src="images/renesas-ra2t1-complementary-pwm-deadtime/image-05.png" alt="2 微秒死区设置下的双通道波形" width="480" height="320" loading="lazy" decoding="async"></a><br>
+K1 → K6后脉宽变化<br>
+<a class="imported-image-link" href="images/renesas-ra2t1-complementary-pwm-deadtime/image-06.png" target="_blank" rel="noopener noreferrer" aria-label="查看原图"><img src="images/renesas-ra2t1-complementary-pwm-deadtime/image-06.png" alt="通过 K6 切换占空比指令后的脉宽变化" width="480" height="320" loading="lazy" decoding="async"></a><br>
+<a class="imported-image-link" href="images/renesas-ra2t1-complementary-pwm-deadtime/image-07.png" target="_blank" rel="noopener noreferrer" aria-label="查看原图"><img src="images/renesas-ra2t1-complementary-pwm-deadtime/image-07.png" alt="切换占空比指令后的另一组脉宽波形" width="480" height="320" loading="lazy" decoding="async"></a></p>
+        </div>
+      </article>
+    </div>
+    <p class="back-link"><a href="article-6.html">返回嵌入式软件</a></p>
+  </main>
+  <footer>HPC2H2</footer>
+</body>
+</html>
