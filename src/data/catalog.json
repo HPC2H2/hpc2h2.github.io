@@ -134,6 +134,15 @@
   ],
   "posts": [
     {
+      "href": "renesas-ra2t1-hall-six-step-motor.html",
+      "title": "【瑞萨RA2T1-48PIN-V1.0评测】（4）霍尔六步换相原型搭建、波形验证，以及实际电机短时空载转动",
+      "summary": "RA2T1 搭配 ATK-PD6010B 驱动板，记录霍尔六步换相原型搭建、驱动接口与波形验证、实际电机短时空载试转，以及当前完成范围和后续工作。",
+      "section": "collection-1",
+      "category": "article-6.html",
+      "date": "2026-12-06T02:34+08:00",
+      "dateLabel": "2026-12-06 02:34"
+    },
+    {
       "href": "renesas-ra2t1-complementary-pwm-deadtime.html",
       "title": "【瑞萨RA2T1-48PIN-V1.0评测】（3）GPT互补PWM、死区时间配置及实测",
       "summary": "RA2T1 的 GPT 互补 PWM 与死区时间配置，使用外部按键调整频率、占空比和死区，并通过 DS100 示波器双通道观察输出波形。",

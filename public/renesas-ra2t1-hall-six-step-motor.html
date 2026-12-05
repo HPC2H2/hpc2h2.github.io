@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>【瑞萨RA2T1-48PIN-V1.0评测】（4）霍尔六步换相原型搭建、波形验证，以及实际电机短时空载转动 · HPC2H2</title>
+  <link rel="stylesheet" href="style.css?v=20261105-refined-ice">
+  <script src="site-data.js?v=20261105-refined-ice" defer></script>
+  <script src="site.js?v=20261105-refined-ice" defer></script>
+</head>
+<body>
+  <header>
+    <div class="masthead">
+      <a class="site-name" href="index.html">HPC2H2</a>
+      <span class="site-description">个人博客</span>
+    </div>
+    <nav aria-label="合集导航" data-site-nav></nav>
+  </header>
+  <p class="breadcrumb"><a href="index.html">首页</a> &gt; <a href="collection-1.html">电子世界</a> &gt; <a href="article-6.html">嵌入式软件</a> &gt; 【瑞萨RA2T1-48PIN-V1.0评测】（4）霍尔六步换相原型搭建、波形验证，以及实际电机短时空载转动</p>
+  <main class="thread">
+    <div class="thread-heading"><h1>【瑞萨RA2T1-48PIN-V1.0评测】（4）霍尔六步换相原型搭建、波形验证，以及实际电机短时空载转动</h1><a href="article-6.html">返回列表</a></div>
+    <div class="post">
+      <aside class="post-author" aria-label="作者"><strong>HPC2H2</strong><span>作者</span></aside>
+      <article class="post-body imported-note" aria-label="【瑞萨RA2T1-48PIN-V1.0评测】（4）霍尔六步换相原型搭建、波形验证，以及实际电机短时空载转动">
+        <p class="publish-date">发布时间：<time datetime="2026-12-06T02:34+08:00">2026-12-06 02:34</time> · <a href="https://www.cnblogs.com/HPC2H2/p/23882349" target="_blank" rel="noopener noreferrer">博客园原文</a></p>
+        <details class="article-toc"><summary>章节目录</summary><ul><li><a href="#post-section-1">1．实验硬件</a></li><li><a href="#post-section-2">2．从逻辑波形到驱动接口</a></li><li><a href="#post-section-3">3．霍尔采集与换相表</a></li><li><a href="#post-section-4">4．调整程序，使换相时序适合实际运行</a></li><li><a href="#post-section-5">5．实际试转结果</a></li><li><a href="#post-section-6">6．完成范围与后续工作</a></li></ul></details>
+        <div class="note-content">
+<p>上一篇完成了 GPT 互补 PWM 和死区时间的配置与测量。这一篇继续搭建电机控制原型：用 RA2T1 输出六路控制信号，连接 ATK-PD6010B 驱动板，通过霍尔反馈完成六步换相，并进行实际电机短时空载试转。</p>
+<h2 id="post-section-1">1．实验硬件</h2>
+<p>本次使用 RA2T1 开发板、ATK-PD6010B 三相驱动板、带霍尔及编码器的 24V 永磁同步电机，以及固定输出的 24V 开关电源。<br>
+<a class="imported-image-link" href="images/renesas-ra2t1-hall-six-step-motor/image-01.jpg" target="_blank" rel="noopener noreferrer" aria-label="查看原图"><img src="images/renesas-ra2t1-hall-six-step-motor/image-01.jpg" alt="RA2T1、ATK-PD6010B 驱动板与霍尔电机实验硬件" width="2747" height="1280" loading="lazy" decoding="async"></a></p>
+<p>电机采用六步换相驱动。这里验证的是基于<strong>霍尔位置反馈的六步换相原型</strong>。</p>
+<h2 id="post-section-2">2．从逻辑波形到驱动接口</h2>
+<p>首先让开发板独立输出六步控制波形，分别检查 U、V、W 三相的上、下桥臂命令。</p>
+<p>运行策略为：选中一相上桥臂输出 PWM，另一相下桥臂持续导通，剩余一相的上下桥臂均关闭。因此，在较慢的示波器时基下，可以看到 PWM 脉冲簇与另一通道的持续高电平交替出现。这与上一篇逐周期互补 PWM 的波形不同。</p>
+<p>由于手边没有额外的缓冲模块，<strong>本次六路控制信号各串联 470Ω 电阻后接入驱动板，这样RA2T1的引脚才不会烧掉</strong>（8mA-&gt;理论值约2.5mA，实测2.43mA，引脚最大支持4mA，光耦驱动最低2mA）。<br>
+<a class="imported-image-link" href="images/renesas-ra2t1-hall-six-step-motor/image-02.png" target="_blank" rel="noopener noreferrer" aria-label="查看原图"><img src="images/renesas-ra2t1-hall-six-step-motor/image-02.png" alt="六路控制信号串联限流电阻的接线" width="682" height="831" loading="lazy" decoding="async"></a></p>
+<p>单路持续高电平测试时，电阻压降约为 1.13～1.14V，对应电流约 2.4mA。随后对 <strong>UH 对应的 OC1 输出进行了抽查</strong>，观察到输入、输出脉冲对应传递。<br>
+<a class="imported-image-link" href="images/renesas-ra2t1-hall-six-step-motor/image-03.png" target="_blank" rel="noopener noreferrer" aria-label="查看原图"><img src="images/renesas-ra2t1-hall-six-step-motor/image-03.png" alt="UH 对应 OC1 的驱动接口测量" width="1145" height="482" loading="lazy" decoding="async"></a><br>
+V0 output飞一根线出来。<br>
+<a class="imported-image-link" href="images/renesas-ra2t1-hall-six-step-motor/image-04.png" target="_blank" rel="noopener noreferrer" aria-label="查看原图"><img src="images/renesas-ra2t1-hall-six-step-motor/image-04.png" alt="驱动板输出测量用飞线" width="704" height="676" loading="lazy" decoding="async"></a><br>
+（还好不是高压板，焊得这样爬电距离不够就电弧乱走了）<br>
+另外，Ctrl_SD(驱动板的CN3-24)连接P408 （控制光耦关断）需串联1kΩ电阻限流，这里用2个510Ω电阻。<br>
+<a class="imported-image-link" href="images/renesas-ra2t1-hall-six-step-motor/image-05.png" target="_blank" rel="noopener noreferrer" aria-label="查看原图"><img src="images/renesas-ra2t1-hall-six-step-motor/image-05.png" alt="Ctrl_SD 关断控制的串联限流电阻" width="521" height="392" loading="lazy" decoding="async"></a></p>
+<h2 id="post-section-3">3．霍尔采集与换相表</h2>
+<p>给驱动板和霍尔传感器正常供电后，手动转动电机轴，检查三路霍尔输出。实测高电平约为 3.38V，并随转子位置切换。</p>
+<p>程序采用 HU 为 bit0、HV 为 bit1、HW 为 bit2 的编码方式，并参考厂家例程建立换相表：</p>
+<div class="imported-table-scroll" tabindex="0"><table>
+<thead>
+<tr>
+<th>霍尔码</th>
+<th>上桥臂 PWM</th>
+<th>导通的下桥臂</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td>UH</td>
+<td>WL</td>
+</tr>
+<tr>
+<td>2</td>
+<td>VH</td>
+<td>UL</td>
+</tr>
+<tr>
+<td>3</td>
+<td>VH</td>
+<td>WL</td>
+</tr>
+<tr>
+<td>4</td>
+<td>WH</td>
+<td>VL</td>
+</tr>
+<tr>
+<td>5</td>
+<td>UH</td>
+<td>VL</td>
+</tr>
+<tr>
+<td>6</td>
+<td>WH</td>
+<td>UL</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>手转测试观察到的一个方向状态循环为 <code>1→5→4→6→2→3</code></strong>。程序检查霍尔状态是否合法及变化是否相邻，并在确认新状态期间先关闭输出。</p>
+<h2 id="post-section-4">4．调整程序，使换相时序适合实际运行</h2>
+<p>最初的六步扫描和手转跟随程序主要用于观察波形，其换相间隔不能直接作为电机运行时序。</p>
+<p>实际试转版本使用 <strong>20kHz PWM，三个 GPT 同步启动，并将霍尔采样与输出切换安排在 PWM 低电平区间</strong>。调试中曾遇到逐次调用引脚配置接口耗时过长的问题，随后改为集中配置，缩短切换时间。</p>
+<p>启动时还加入了<strong>自举充电</strong>过程：解除禁能后先保持六路关闭，再短时导通三个下桥臂，经过全关断间隔后进入霍尔换相。</p>
+<p>程序采用单次短时试转方式。上电不自动启动，进入待命后按住 K1 运行；松开 K1、按 K8、达到时间上限或检测到异常，都会关闭驱动命令。</p>
+<h2 id="post-section-5">5．实际试转结果</h2>
+<p>低占空比调试阶段，电机曾出现启动后轻微运动、随后停止的现象。运行记录显示，这些试验因长时间没有新的有效霍尔变化而停止。仅凭这一现象，还不能确定唯一原因。</p>
+<p>后来<strong>将占空比调整为 30%</strong>，观察到了实际转动，确定是启动转矩不足的原因。在首次短按 K1 的试验中，软件记录的使能时间约为 0.25 秒，累计接受了 307 次同方向霍尔状态变化，反向计数为 0，未记录到软件故障。</p>
+<p>结合现场观察，这表明系统已经能够完成启动和连续多次换相，驱动电机进行短时转动。随后又将单次试转上限设置为 1 秒进行观察，并保留了视频资料。</p>
+<p><a class="imported-image-link" href="images/renesas-ra2t1-hall-six-step-motor/image-06.gif" target="_blank" rel="noopener noreferrer" aria-label="查看原图"><img src="images/renesas-ra2t1-hall-six-step-motor/image-06.gif" alt="霍尔六步换相电机短时空载试转动画" width="640" height="360" loading="lazy" decoding="async"></a></p>
+<h2 id="post-section-6">6．完成范围与后续工作</h2>
+<p>本次完成了六步换相逻辑波形检查、霍尔状态采集、厂家换相表适配、部分驱动接口测量，以及实际电机短时空载试转，覆盖了“搭建六步换相原型，观测换相波形和运行现象”的实验目标。</p>
+<p>当前版本尚未实现软件过流保护和闭环稳速，也没有进行长期运行、带载及温升测试。后续有机会的话将补充转速测量，寻找能够可靠启动和运行的占空比范围，再完善电流采样与保护功能。</p>
+        </div>
+      </article>
+    </div>
+    <p class="back-link"><a href="article-6.html">返回嵌入式软件</a></p>
+  </main>
+  <footer>HPC2H2</footer>
+</body>
+</html>
